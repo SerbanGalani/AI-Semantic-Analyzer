@@ -3,11 +3,11 @@
 AI SEMANTIC ANALYZER v6.1.1 - MAIN SCRIPT
 ═══════════════════════════════════════════════════════════════════════════════
 
-Autor: TeRa0
-Versiune: 6.1.1
-Data: Ianuarie 2026
+Author: TeRa0
+Version: 6.1.1
+Date: Ianuarie 2026
 
-Descriere:
+Description:
     Sistem avansat de analiză semantică pentru identificarea și cuantificarea
     adoptării AI în rapoartele anuale ale companiilor Fortune 500.
     
@@ -15,21 +15,21 @@ Descriere:
     companiile Fortune 500, cu prezentare la conferințe și publicare 
     în jurnale academice.
 
-Rulare:
+Run:
     python ai_analyzer_v6_main.py
 
-Module necesare:
+Required modules:
     - ai_analyzer_v6_0_6_module1.py (Core & Config)
     - ai_analyzer_v6_0_6_module2.py (PDF Processing & Detection)
     - ai_analyzer_v6_0_6_module3.py (Advanced Analysis & Deduplication)
     - ai_analyzer_v6_0_6_module4.py (Export & Visualization)
-    - ai_analyzer_v6_0_6_menu.py (Meniu Interactiv)
+    - ai_analyzer_v6_0_6_menu.py (Interactive Menu)
 
 ═══════════════════════════════════════════════════════════════════════════════
-FEATURES PRINCIPALE v6.0.6:
+KEY FEATURES v6.0.6:
 ═══════════════════════════════════════════════════════════════════════════════
 
-📊 ANALIZĂ AI:
+📊 ANALYSIS AI:
     • 13 categorii AI specializate (ML, GenAI/LLM, NLP, Computer Vision, etc.)
     • 80+ termeni și patterns GenAI 2025 (ChatGPT, GPT-4, Copilot, Claude, etc.)
     • Semantic analysis cu SentenceTransformer (all-MiniLM-L6-v2)
@@ -38,8 +38,8 @@ FEATURES PRINCIPALE v6.0.6:
     • ~60 false positive patterns pentru filtrare îmbunătățită
     • Context validators pentru termeni scurți (AI, ML, DL)
 
-📈 AI ADOPTION INDEX (7 dimensiuni):
-    • Intensity Index - densitatea referințelor AI per 100 pagini
+📈 AI Adoption Index (7 dimensiuni):
+    • Intensity Index - densitatea referenceslor AI per 100 pagini
     • Semantic Index - relevanța semantică medie
     • Diversity Index - diversitatea categoriilor AI (din 13)
     • Sentiment Index - tonul comunicării despre AI
@@ -56,20 +56,20 @@ FEATURES PRINCIPALE v6.0.6:
 🔍 FILTRARE INTELIGENTĂ:
     • Robotics tradițional vs AI-powered robotics
     • RPA tradițional vs Intelligent Automation
-    • Excludere referințe non-AI (industrial robots, assembly line, etc.)
-    • Validare context pentru acronime scurte
+    • Excludere references non-AI (industrial robots, assembly line, etc.)
+    • Validare context tocronime scurte
 
 📁 TRACKING DOCUMENTE:
     • Tabelă separată processed_documents pentru tracking complet
-    • Detectare automată documente noi vs deja procesate
-    • Suport re-analiză cu incrementare occurrence_count
-    • Statistici separate: documente noi vs re-analizate
-    • Text status tracking (valid/corrupted/ocr_needed)
+    • Detectare automată documents noi vs deja processed
+    • Suport re-analysis cu incrementare occurrence_count
+    • Statistici separate: documents noi vs re-analyzed
+    • text-status tracking (valid/corrupted/ocr_needed)
 
 🔧 OCR & TEXT RECOVERY (NOU v6.0.5+):
     • Detectare automată text corupt (encoding issues)
-    • OCR fallback cu pytesseract pentru documente problematice
-    • Re-procesare selectivă documente cu text corupt
+    • OCR fallback cu pytesseract for documents problematice
+    • re-analysis selectivă documents cu text corupt
     • Status tracking: valid, corrupted_ocr_success, corrupted_ocr_failed
 
 ═══════════════════════════════════════════════════════════════════════════════
@@ -79,37 +79,37 @@ CHANGELOG:
 v6.0.6 (Ianuarie 2026):
     - NOU: Suport complet pentru Sector și Country
     - NOU: Clasificare organizațională pe 3 niveluri (Industry/Sector/Country)
-    - NOU: GroupAggregator pentru agregări flexibile
+    - NOU: GroupAggregator togregări flexibile
     - NOU: Vizualizări per Sector și Country
     - NOU: Export Excel cu coloane Sector, Country
     - NOU: Tabele DB actualizate cu sector, country
-    - ÎMBUNĂTĂȚIT: Meniu cu opțiuni 5.8, 5.9 pentru grafice Sector/Country
+    - IMPROVED: Menu cu opțiuni 5.8, 5.9 pentru grafice Sector/Country
 
 v6.0.5 (Ianuarie 2026):
-    - NOU: Opțiunea 1.6 - Re-procesare documente cu TEXT CORUPT (OCR)
+    - NOU: Opțiunea 1.6 - re-analyze documents cu TEXT CORUPT (OCR)
     - NOU: Coloana text_status în processed_documents
     - NOU: Detectare automată text corupt (encoding issues, OCR necesar)
     - NOU: Context validators pentru texte scurte (AI, ML, DL)
-    - ÎMBUNĂTĂȚIT: False positives extinse (~60 patterns)
-    - ÎMBUNĂTĂȚIT: Statistici extinse cu documente corupte/OCR
+    - IMPROVED: false positives extinse (~60 patterns)
+    - IMPROVED: Statistici extinse cu documents corupte/OCR
 
 v6.0.4 (Ianuarie 2026):
     - RESTRUCTURARE opțiuni meniu 1.x:
-        * 1.1 = TOATE documentele (noi + re-analiză existente)
-        * 1.2 = BATCH după poziții (noi + re-analiză în range)
-        * 1.3 = Doar documente NOI - toate neprocesate
-        * 1.4 = Doar documente NOI - batch de N
-        * 1.5 = Reverificare documente FĂRĂ referințe AI
-        * 1.6 = Re-procesare documente cu TEXT CORUPT (OCR)
-    - Tracking complet documente în tabelă separată processed_documents
-    - La re-analiză: occurrence_count incrementat pentru referințe existente
-    - Referințele noi descoperite la re-analiză se adaugă corect
-    - Statistici detaliate: docs noi vs re-analizate, refs noi vs actualizate
+        * 1.1 = ALL documentsle (noi + re-analysis existing)
+        * 1.2 = BATCH după positions (noi + re-analysis în range)
+        * 1.3 = Only documents NOI - toate neprocessed
+        * 1.4 = Only documents NOI - batch de N
+        * 1.5 = Reverificare documents WITHOUT references AI
+        * 1.6 = re-analyze documents cu TEXT CORUPT (OCR)
+    - Tracking complet documents în tabelă separată processed_documents
+    - La re-analysis: occurrence_count incremented pentru references existing
+    - Referințele noi descoperite la re-analysis se adaugă corect
+    - Statistici detaliate: docs noi vs re-analyzed, refs noi vs actualizate
 
 v6.0.3 (Ianuarie 2026):
     - Tabelă separată processed_documents pentru tracking
-    - Fix UNIQUE constraint la inserare referințe
-    - Statistici separate documente vs referințe
+    - Fix UNIQUE constraint la inserare references
+    - Statistici separate documents vs references
 
 v6.0.2 (Ianuarie 2026):
     - Fix duplicate class definitions
@@ -122,30 +122,30 @@ v6.0.0 (Ianuarie 2026):
     - Filtrare Robotics tradițional vs AI-robotics
     - Filtrare RPA tradițional vs Intelligent Automation
     - Threshold semantic 0.55 → 0.60
-    - False positives extinse (~40 patterns)
+    - false positives extinse (~40 patterns)
     - Suport 2020-2025
-    - Meniu interactiv complet
+    - Menu interactiv complet
 
 ═══════════════════════════════════════════════════════════════════════════════
-STRUCTURA MENIU v6.0.6:
+MENU STRUCTURE v6.0.6:
 ═══════════════════════════════════════════════════════════════════════════════
 
 1. EXTRAGERE DATE
-   1.1 TOATE documentele (noi + re-analiză)
-   1.2 BATCH după poziții (noi + re-analiză)
-   1.3 Doar documente NOI - toate
-   1.4 Doar documente NOI - batch de N
-   1.5 Reverificare documente FĂRĂ referințe AI
-   1.6 Re-procesare documente cu TEXT CORUPT (OCR)
+   1.1 ALL documentsle (noi + re-analysis)
+   1.2 BATCH după positions (noi + re-analysis)
+   1.3 Only documents NOI - toate
+   1.4 Only documents NOI - batch de N
+   1.5 Reverificare documents WITHOUT references AI
+   1.6 re-analyze documents cu TEXT CORUPT (OCR)
 
-2. ANALIZĂ & DEDUPLICARE
+2. ANALYSIS & DEDUPLICARE
    2.1 Deduplicare semantică
-   2.2 Analiză TOATE
+   2.2 Analiză ALL
    2.3 Analiză doar cele NOI
 
-3. CALCUL AI ADOPTION INDEX
+3. CALCUL AI Adoption Index
    3.1 Calcul BATCH
-   3.2 Calcul TOATE
+   3.2 Calcul ALL
    3.3 Calcul doar cele NOI
 
 4. RAPOARTE
@@ -154,7 +154,7 @@ STRUCTURA MENIU v6.0.6:
    4.3 Export ai_adoption_index.xlsx
    4.4 Export results.json
    4.5 Export report.txt
-   4.6 Export TOATE rapoartele
+   4.6 Export ALL rapoartele
 
 5. GRAFICE (Plotly Interactive)
    5.1 Ranking companii per an
@@ -163,25 +163,25 @@ STRUCTURA MENIU v6.0.6:
    5.4 Heatmap companii/ani
    5.5 Distribuție categorii AI
    5.6 Analiză sentiment
-   5.7 TOATE graficele
-   5.8 Grafice per INDUSTRIE
-   5.9 Grafice per SECTOR/COUNTRY
+   5.7 ALL graficele
+   5.8 Charts per INDUSTRIE
+   5.9 Charts per SECTOR/COUNTRY
 
-6. UTILITĂȚI
+6. UTILITIES
    6.1 Statistici complete
-   6.2 Listare documente procesate
+   6.2 Listare documents processed
    6.3 Verificare integritate DB
    6.4 Backup bază de date
    6.5 Curățare date vechi
    6.6 Reconfigurare căi
 
 7. PIPELINE COMPLET
-   Procesare automată end-to-end (Extragere → Deduplicare → Index → Export)
+   Processing automată end-to-end (Text extraction → Deduplicare → Index → Export)
 
-0. IEȘIRE
+0. EXIT
 
 ═══════════════════════════════════════════════════════════════════════════════
-CATEGORII AI (13):
+AI CATEGORIES (13):
 ═══════════════════════════════════════════════════════════════════════════════
 
     1. machine_learning          - ML, deep learning, neural networks
@@ -199,7 +199,7 @@ CATEGORII AI (13):
    13. data_ai_general           - general AI/data references
 
 ═══════════════════════════════════════════════════════════════════════════════
-AI ADOPTION INDEX - FORMULA:
+AI Adoption Index - FORMULA:
 ═══════════════════════════════════════════════════════════════════════════════
 
     AI_Adoption_Index = Σ (Dimension_i × Weight_i)
@@ -223,7 +223,7 @@ OUTPUT FILES:
 ═══════════════════════════════════════════════════════════════════════════════
 
     📊 Excel Reports:
-        • ai_references_raw_v6.xlsx - Toate referințele identificate
+        • ai_references_raw_v6.xlsx - Toate referencesle identificate
         • ai_references_deduplicated_v6.xlsx - Referințe după deduplicare
         • ai_adoption_index_v6.xlsx - AI Adoption Index per companie/an
         • industry_aggregation_v6.xlsx - Agregare per industrie
@@ -245,15 +245,15 @@ OUTPUT FILES:
         • results_v6.json - Export complet JSON
         • report_v6.txt - Raport text sumar
     
-    💾 Database:
+    💾 Datebase:
         • ai_semantic_analyzer_v6.db - Baza de date SQLite
 
 ═══════════════════════════════════════════════════════════════════════════════
-STRUCTURA BAZĂ DE DATE v6.0.6:
+DATABASE STRUCTURE v6.0.6:
 ═══════════════════════════════════════════════════════════════════════════════
 
     📋 ai_references_raw
-        - Toate referințele AI identificate
+        - Toate referencesle AI identificate
         - Coloane: company, year, position, industry, sector, country,
                    doc_type, page, text, context, category, sentiment,
                    semantic_score, robotics_type, rpa_type, occurrence_count
@@ -276,13 +276,13 @@ STRUCTURA BAZĂ DE DATE v6.0.6:
         - Statistici: avg, min, max, std_deviation, num_companies
     
     📋 processed_documents
-        - Tracking documente procesate
+        - Tracking documents processed
         - Coloane: source, company, year, position, industry, doc_type,
                    total_pages, text_length, refs_found, process_count,
                    text_status (valid/corrupted/ocr_needed/ocr_success)
 
 ═══════════════════════════════════════════════════════════════════════════════
-DEPENDENȚE:
+DEPENDENCIES:
 ═══════════════════════════════════════════════════════════════════════════════
 
     Core:
@@ -315,12 +315,12 @@ DEPENDENȚE:
 UTILIZARE:
 ═══════════════════════════════════════════════════════════════════════════════
 
-    # Rulare standard (meniu interactiv)
+    # Run standard (meniu interactiv)
     python ai_analyzer_v6_main.py
     
     # La prima rulare, configurează:
-    # 1. Calea către folderul cu PDF-uri
-    # 2. Calea către Fortune500.csv (opțional)
+    # 1. Path to folderul cu PDF-uri
+    # 2. Path to Fortune 500.csv (opțional)
     # 3. Folderul de output (default: Results_v6/)
     
     # Format nume fișiere PDF:
@@ -333,10 +333,10 @@ UTILIZARE:
 import sys
 import os
 
-# Verifică versiunea Python
+# Check versiunea Python
 if sys.version_info < (3, 9):
-    print("EROARE: Python 3.9+ necesar")
-    print(f"Versiune curentă: {sys.version}")
+    print("ERROR: Python 3.9+ necesar")
+    print(f"Version curentă: {sys.version}")
     sys.exit(1)
 
 # Import meniu (preferă v6.1.x)
@@ -348,18 +348,18 @@ except ImportError:
     try:
         from ai_analyzer_v6_0_6_menu import MenuManager, main as menu_main
         MENU_VERSION = "6.0.6"
-        print("⚠ ATENȚIE: Se folosește meniul v6.0.6 (fallback).")
-        print("  Pentru noul scoring/mention_only, folosește ai_analyzer_v6_1_menu.py")
+        print("⚠ ATENȚIE: Se uses meniul v6.0.6 (fallback).")
+        print("  Pentru noul scoring/mention_only, uses ai_analyzer_v6_1_menu.py")
     except ImportError:
         # Fallback pentru versiuni mai vechi
         try:
             from ai_analyzer_v6_menu import MenuManager, main as menu_main
             MENU_VERSION = "6.0.x"
-            print("⚠ ATENȚIE: Se folosește versiunea mai veche a meniului")
-            print("  Pentru funcționalități complete, folosește ai_analyzer_v6_1_menu.py")
+            print("⚠ ATENȚIE: Se uses versiunea mai veche a meniului")
+            print("  Pentru funcționalități complete, uses ai_analyzer_v6_1_menu.py")
         except ImportError as e:
-            print(f"EROARE: Nu s-a putut importa meniul: {e}")
-            print("\nAsigură-te că unul din următoarele fișiere există în același folder:")
+            print(f"ERROR: Nu s-a putut importa meniul: {e}")
+            print("\nMake sure că unul din următoarele fișiere exists în același folder:")
             print("  - ai_analyzer_v6_1_menu.py (recomandat)")
             print("  - ai_analyzer_v6_0_6_menu.py (fallback)")
             print("  - ai_analyzer_v6_menu.py (legacy)")
@@ -375,7 +375,7 @@ __date__ = "Ianuarie 2026"
 
 
 def print_banner():
-    """Afișează banner-ul de start."""
+    """Display banner-ul de start."""
     banner = """
 ╔═══════════════════════════════════════════════════════════════════════════════╗
 ║                                                                               ║
@@ -395,7 +395,7 @@ def print_banner():
 
 
 def print_features():
-    """Afișează lista de features."""
+    """Display lista de features."""
     print("""
 ┌───────────────────────────────────────────────────────────────────────────────┐
 │                              FEATURES v6.1.1                                  │
@@ -422,7 +422,7 @@ def print_features():
 
 
 def check_dependencies():
-    """Verifică dependențele necesare."""
+    """Check dependențele necesare."""
     missing = []
     optional_missing = []
     
@@ -462,7 +462,7 @@ def check_dependencies():
             optional_missing.append(package)
     
     if missing:
-        print("\n⚠ DEPENDENȚE LIPSĂ (obligatorii):")
+        print("\n⚠ DEPENDENCIES LIPSĂ (obligatorii):")
         for pkg in missing:
             print(f"   pip install {pkg}")
         print("\nInstalează cu: pip install " + " ".join(missing))
@@ -486,7 +486,7 @@ def main():
     # Banner
     print_banner()
     
-    # Verifică dependențe
+    # Check dependențe
     if not check_dependencies():
         print("\n❌ Instalează dependențele lipsă și încearcă din nou.")
         sys.exit(1)
@@ -502,10 +502,10 @@ def main():
     try:
         menu_main()
     except KeyboardInterrupt:
-        print("\n\n⚠ Anulat de utilizator")
+        print("\n\n⚠ Yearat de utilizator")
         sys.exit(0)
     except Exception as e:
-        print(f"\n❌ Eroare fatală: {e}")
+        print(f"\n❌ Error fatală: {e}")
         import traceback
         traceback.print_exc()
         sys.exit(1)

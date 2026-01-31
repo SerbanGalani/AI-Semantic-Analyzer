@@ -1,6 +1,6 @@
 """
 ═══════════════════════════════════════════════════════════════════════════════
-AI SEMANTIC ANALYZER v6.1.1 - MODUL 1: CORE & CONFIGURARE
+AI SEMANTIC ANALYZER v6.1.1 - MODUL 1: CORE & CONFIGURATION
 ═══════════════════════════════════════════════════════════════════════════════
 
 CHANGELOG v6.1.1 (Ian 2026):
@@ -21,7 +21,7 @@ CHANGELOG v6.1.0 (Ian 2026)
         - Filtrare Robotics tradițional vs AI-robotics
         - Filtrare RPA tradițional vs Intelligent Automation
         - Threshold semantic 0.60
-        - False positives extinse (~60 patterns)
+        - false positives extinse (~60 patterns)
         - Suport 2020-2025
         - Context validators pentru texte scurte (AI, ML, DL)
         - Text corruption detection
@@ -33,12 +33,12 @@ CHANGELOG v6.0 (Ianuarie 2025):
     - Filtrare Robotics tradițional vs AI-robotics
     - Filtrare RPA tradițional vs Intelligent Automation
     - Threshold semantic 0.55 → 0.60
-    - False positives extinse (~40 patterns)
+    - false positives extinse (~40 patterns)
     - Suport 2020-2025
 
-Autor: TeRa0
-Versiune: 6.0.5
-Data: Ianuarie 2025
+Author: TeRa0
+Version: 6.0.5
+Date: Ianuarie 2025
 
 ═══════════════════════════════════════════════════════════════════════════════
 """
@@ -135,7 +135,7 @@ logger = setup_logging()
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# CONFIGURARE INTERACTIVĂ
+# CONFIGURATION INTERACTIVĂ
 # ═══════════════════════════════════════════════════════════════════════════
 
 CONFIG_FILE = "analyzer_config_v6.json"
@@ -146,16 +146,16 @@ def load_saved_config() -> Optional[Dict]:
             with open(CONFIG_FILE, 'r', encoding='utf-8') as f:
                 return json.load(f)
         except Exception as e:
-            logger.warning(f"Nu am putut încărca configurația salvată: {e}")
+            logger.warning(f"Could not load the saved configuration: {e}")
     return None
 
 def save_config(config_dict: Dict):
     try:
         with open(CONFIG_FILE, 'w', encoding='utf-8') as f:
             json.dump(config_dict, f, indent=2, ensure_ascii=False)
-        logger.info(f"Configurație salvată în {CONFIG_FILE}")
+        logger.info(f"Configuration saved to {CONFIG_FILE}")
     except Exception as e:
-        logger.error(f"Eroare la salvarea configurației: {e}")
+        logger.error(f"Error la salvarea configurației: {e}")
 
 def get_user_input(prompt: str, default: str = "") -> str:
     if default:
@@ -173,45 +173,45 @@ def validate_path(path: str, path_type: str = "folder") -> bool:
 
 def interactive_config() -> Dict:
     print("\n" + "="*70)
-    print("AI SEMANTIC ANALYZER v6.1.1 - CONFIGURARE")
+    print("AI SEMANTIC ANALYZER v6.1.1 - CONFIGURATION")
     print("="*70)
     
     saved_config = load_saved_config()
     
     if saved_config:
-        print("\n✓ Configurație salvată găsită:")
+        print("\n✓ Saved configuration found:")
         print(f"  - Folder PDF-uri: {saved_config.get('input_folder', 'N/A')}")
         print(f"  - Fortune 500 CSV: {saved_config.get('fortune500_csv', 'N/A')}")
         print(f"  - Folder output: {saved_config.get('output_folder', 'N/A')}")
         
-        keep = input("\nPăstrezi configurația? (da/nu) [da]: ").strip().lower()
+        keep = input("\nKeep the saved configuration? (da/nu) [da]: ").strip().lower()
         if keep in ['', 'da', 'd', 'yes', 'y']:
             return saved_config
     
     config_dict = {}
     
-    print("\n--- LOCAȚIE PDF-URI ---")
+    print("\n--- LOCATION PDF-URI ---")
     while True:
         default_pdf = saved_config.get('input_folder', '') if saved_config else ''
-        pdf_folder = get_user_input("Calea către folderul cu PDF-uri", default_pdf)
+        pdf_folder = get_user_input("Path to folderul cu PDF-uri", default_pdf)
         if validate_path(pdf_folder, "folder"):
             config_dict['input_folder'] = pdf_folder
             pdf_count = len(list(Path(pdf_folder).glob("*.pdf")))
-            print(f"  ✓ Găsite {pdf_count} fișiere PDF")
+            print(f"  ✓ Found {pdf_count} fișiere PDF")
             break
-        print(f"  ✗ Folderul '{pdf_folder}' nu există.")
+        print(f"  ✗ Folderul '{pdf_folder}' does not exist.")
     
-    print("\n--- FIȘIER FORTUNE 500 CSV ---")
+    print("\n--- FILE FORTUNE 500 CSV ---")
     while True:
         default_csv = saved_config.get('fortune500_csv', '') if saved_config else ''
-        csv_file = get_user_input("Calea către CSV Fortune 500 (sau 'skip')", default_csv)
+        csv_file = get_user_input("Path to CSV Fortune 500 (sau 'skip')", default_csv)
         if csv_file.lower() == "skip" or csv_file == "":
             config_dict['fortune500_csv'] = None
             break
         elif validate_path(csv_file, "file"):
             config_dict['fortune500_csv'] = csv_file
             break
-        print(f"  ✗ Fișierul '{csv_file}' nu există.")
+        print(f"  ✗ Fișierul '{csv_file}' does not exist.")
     
     print("\n--- FOLDER OUTPUT ---")
     default_output = saved_config.get('output_folder', 'Results_v6') if saved_config else 'Results_v6'
@@ -219,11 +219,11 @@ def interactive_config() -> Dict:
     config_dict['output_folder'] = output_folder
     Path(output_folder).mkdir(parents=True, exist_ok=True)
     
-    print("\n--- SETĂRI ---")
-    top_n_input = get_user_input("Procesează doar primele N companii? (gol=toate)", "")
+    print("\n--- SETTINGS ---")
+    top_n_input = get_user_input("Process doar primele N companii? (gol=toate)", "")
     config_dict['top_n'] = int(top_n_input) if top_n_input.isdigit() else None
     
-    save_choice = input("\nSalvezi configurația? (da/nu) [da]: ").strip().lower()
+    save_choice = input("\nSave the configuration? (da/nu) [da]: ").strip().lower()
     if save_choice in ['', 'da', 'd', 'yes', 'y']:
         save_config(config_dict)
     
@@ -246,9 +246,9 @@ class AnalyzerConfig:
     
     # Thresholds - ACTUALIZAT v6.0
     semantic_threshold: float = 0.60  # Crescut de la 0.55
-    # NOU v6.1: prag strict pentru semantic-only (reduce FP)
+    # NOU v6.1: prag strict pentru semantic-only (reduce false positive)
     semantic_threshold_strict: float = 0.68
-    # NOU v6.1: prag relaxat folosit când există HARD triggers / implementare
+    # NOU v6.1: prag relaxat folosit când exists HARD triggers / implementare
     semantic_threshold_relaxed: float = 0.60
     deduplication_threshold: float = 0.85
     
@@ -265,7 +265,7 @@ class AnalyzerConfig:
     filter_traditional_robotics: bool = True
     filter_traditional_rpa: bool = True
     
-    # V 6.0.1 Context pentru referințe
+    # V 6.0.1 Context pentru references
     context_sentences_before: int = 2
     context_sentences_after: int = 2
     max_context_length: int = 2000
@@ -314,7 +314,7 @@ class AnalyzerConfig:
 @dataclass
 class AIReference:
     """Referință AI detectată."""
-    # Câmpuri obligatorii (fără default) - trebuie să fie primele
+    # Câmpuri obligatorii (without default) - trebuie să fie primele
     company: str
     year: int
     position: int
@@ -339,7 +339,7 @@ class AIReference:
     # NOU v6.1: reducere false positives
     reference_strength: str = "unknown"  # "strong" | "medium" | "mention_only" | "unknown"
     confidence_score: float = 0.0  # 0..1
-    confidence_reasons: str = ""  # string / JSON pentru audit
+    confidence_reasons: str = ""  # string / JSON toudit
     created_at: str = field(default_factory=lambda: datetime.now().isoformat())
     
     def to_dict(self) -> Dict:
@@ -625,11 +625,11 @@ AI_CATEGORIES = {
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# FALSE POSITIVES v6.0 - EXTINS
+# false positives v6.0 - EXTINS
 # ═══════════════════════════════════════════════════════════════════════════
 
 # ═══════════════════════════════════════════════════════════════════════════
-# FALSE POSITIVES v6.1 - EXTINS (~60 patterns)
+# false positives v6.1 - EXTINS (~60 patterns)
 # ═══════════════════════════════════════════════════════════════════════════
 
 FALSE_POSITIVE_PATTERNS = [
@@ -675,7 +675,7 @@ FALSE_POSITIVE_PATTERNS = [
     # TEXT CORUPT / ENCODING ISSUES (NOU v6.1)
     # ═══════════════════════════════════════════════════════════════════
     r'[#$%&*@^]{3,}',                      # 3+ caractere speciale consecutive
-    r'[A-Za-z0-9]{40,}',                   # Strings >40 chars fără spații
+    r'[A-Za-z0-9]{40,}',                   # Strings >40 chars without spații
     r'\b[bcdfghjklmnpqrstvwxz]{5,}\b',     # 5+ consoane consecutive (imposibil)
     
     # ═══════════════════════════════════════════════════════════════════
@@ -723,8 +723,8 @@ FALSE_POSITIVE_PATTERNS = [
 # CONTEXT VALIDATORS v6.1 - pentru texte scurte (AI, ML, DL singure)
 # ═══════════════════════════════════════════════════════════════════════════
 
-# Dacă textul găsit e foarte scurt (<=3 chars), contextul TREBUIE să conțină
-# cel puțin unul din acești termeni pentru a fi considerat valid
+# Dacă textul found e foarte scurt (<=3 chars), contextul TREBUIE să conțină
+# cel puțin unul din acești termeni to fi considerat valid
 AI_CONTEXT_VALIDATORS = [
     'artificial intelligence', 'machine learning', 'deep learning',
     'neural network', 'algorithm', 'model training', 'prediction',
@@ -790,7 +790,7 @@ class DatabaseManager:
             self.conn.row_factory = sqlite3.Row
             logger.info(f"Conectat la DB: {self.db_path}")
         except sqlite3.Error as e:
-            logger.error(f"Eroare conectare DB: {e}")
+            logger.error(f"Error conectare DB: {e}")
             raise
     
     def create_tables(self):
@@ -828,7 +828,7 @@ class DatabaseManager:
             )
         ''')
 
-        # v6.1.1: asigură coloanele noi pentru FP scoring (compatibil DB vechi)
+        # v6.1.1: asigură coloanele noi pentru false positive scoring (compatibil DB vechi)
         for coldef in [
             ("reference_strength", "TEXT DEFAULT 'unknown'"),
             ("confidence_score", "REAL DEFAULT 0.0"),
@@ -948,7 +948,7 @@ class DatabaseManager:
             ))
             self.conn.commit()
         except sqlite3.Error as e:
-            logger.error(f"Eroare inserare referință: {e}")
+            logger.error(f"Error inserare referință: {e}")
     
     def close(self):
         if self.conn:
@@ -962,7 +962,7 @@ class DatabaseManager:
 
 if __name__ == "__main__":
     print("=" * 80)
-    print("AI SEMANTIC ANALYZER v6.1.1 - MODUL 1: CORE & CONFIGURARE")
+    print("AI SEMANTIC ANALYZER v6.1.1 - MODUL 1: CORE & CONFIGURATION")
     print("=" * 80)
     print("\n✓ Module 1 v6.0.6 încărcat!")
     print(f"\nCategorii AI: {len(AI_CATEGORIES)}")

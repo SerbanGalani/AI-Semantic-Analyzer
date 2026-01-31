@@ -10,7 +10,7 @@ CHANGELOG v6.1.1 (Ian 2026):
 
 CHANGELOG v6.1.0 (Ianuarie 2026):
     - Export Excel: coloane noi Strength / Confidence / Reasons + Avg Confidence
-    - Sheet separat 'FP Candidates (mention_only)' dacă există astfel de referințe
+    - Sheet separat 'false-positive candidates (mention_only)' dacă exists astfel de references
 
 CHANGELOG v6.0.6 (Ianuarie 2026):
     - ADĂUGAT: Suport pentru Sector și Country în toate structurile
@@ -20,14 +20,14 @@ CHANGELOG v6.0.6 (Ianuarie 2026):
     - ADĂUGAT: generate_group_charts() cu parametru group_by
     - ADĂUGAT: Sheet-uri separate pentru Sector și Country în Excel
     - Rich Text formatting cu CellRichText (termeni AI bold+roșu)
-    - Context extins: 2 propoziții înainte + 2 după
+    - Context extins: 2 propositions înainte + 2 după
     - Export Excel cu highlighting proper
     - Vizualizări interactive Plotly
 
 CHANGELOG v6.0.5:
     - ADĂUGAT: Metode publice pentru VisualizationGenerator
     - Rich Text formatting cu CellRichText
-    - Industry aggregation cu statistici
+    - Industry aggregation cu statistics
     - Vizualizări interactive Plotly
 
 ═══════════════════════════════════════════════════════════════════════════════
@@ -107,7 +107,7 @@ def sanitize_for_excel(text: str) -> str:
 
 def create_rich_text_cell(text: str, ai_term_font: InlineFont) -> CellRichText:
     """
-    Creează celulă cu rich text - termenii AI marcați cu >>><<< devin BOLD + ROȘU.
+    Create celulă cu rich text - termenii AI marcați cu >>><<< devin BOLD + ROȘU.
     
     Input: "Text normal >>>AI term<<< mai mult text"
     Output: CellRichText cu "AI term" formatat bold+roșu
@@ -118,9 +118,9 @@ def create_rich_text_cell(text: str, ai_term_font: InlineFont) -> CellRichText:
     # Sanitizează mai întâi
     text = sanitize_for_excel(text)
     
-    # Verifică dacă există marcaje
+    # Checks whether exists marcaje
     if '>>>' not in text and '<font' not in text:
-        return text  # Returnează text simplu fără marcaje
+        return text  # Returns text simplu without marcaje
     
     parts = []
     last_end = 0
@@ -193,13 +193,13 @@ class ExcelExporter:
     
     def export_references(self, references: List[Dict], filename: str = "ai_references_v6.xlsx"):
         """
-        Export referințe cu Rich Text formatting.
+        Export references cu Rich Text formatting.
         v6.0.6: Include Sector și Country.
-        - Coloana Text: text PLAIN (fără formatare)
+        - Coloana Text: text PLAIN (without formatare)
         - Coloana Context: termenii AI sunt BOLD + ROȘU
         """
         if not references:
-            logger.warning("Nu există referințe pentru export")
+            logger.warning("Nu exists references pentru export")
             return None
         
         filepath = self.output_folder / filename
@@ -219,7 +219,7 @@ class ExcelExporter:
             cell.alignment = Alignment(horizontal='center', vertical='center')
             cell.border = self.border
         
-        # Data rows
+        # Date rows
         for row_idx, ref in enumerate(references, 2):
             # Coloane text simple (sanitizate)
             ws.cell(row=row_idx, column=1, value=sanitize_for_excel(ref.get('company', ''))).border = self.border
@@ -243,7 +243,7 @@ class ExcelExporter:
             source_cell.border = self.border
             source_cell.alignment = Alignment(wrap_text=True, vertical='top')
 
-            # Text - PLAIN, fără formatare (elimină marcajele)
+            # Text - PLAIN, without formatare (elimină marcajele)
             text_value = strip_ai_markers(ref.get('text', ''))
             text_cell = ws.cell(row=row_idx, column=12, value=text_value)
             text_cell.border = self.border
@@ -298,14 +298,14 @@ class ExcelExporter:
             ws.row_dimensions[row].height = 80
         
         wb.save(filepath)
-        logger.info(f"✓ Export referințe cu Rich Text: {filepath}")
+        logger.info(f"✓ Export references cu Rich Text: {filepath}")
         return filepath
     
     def export_adoption_index(self, indices: List[AIAdoptionIndex], 
                              filename: str = "ai_adoption_index_v6.xlsx"):
         """Export AI Adoption Index cu formatare. v6.0.6: Include Sector și Country."""
         if not indices:
-            logger.warning("Nu există indici pentru export")
+            logger.warning("Nu exists indici pentru export")
             return None
         
         filepath = self.output_folder / filename
@@ -407,7 +407,7 @@ class ExcelExporter:
     def _create_group_summary(self, ws, indices: List[AIAdoptionIndex], group_by: str = 'industry'):
         """
         Create summary sheet grouped by specified field.
-        v6.0.6: Metodă generică pentru industry/sector/country.
+        v6.0.6: Method generică pentru industry/sector/country.
         
         Args:
             ws: Worksheet Excel
@@ -466,13 +466,13 @@ class VisualizationGenerator:
         
         Args:
             indices: Lista de AIAdoptionIndex
-            year: Anul pentru care se generează ranking-ul (implicit ultimul an)
+            year: Year pentru care se generează ranking-ul (implicit ultimul an)
         
         Returns:
-            Calea către fișierul HTML generat
+            Path to file HTML generat
         """
         if not indices:
-            logger.warning("Nu există date pentru ranking chart")
+            logger.warning("Nu exists date pentru ranking chart")
             return None
         
         df = pd.DataFrame([i.to_dict() for i in indices])
@@ -485,16 +485,16 @@ class VisualizationGenerator:
             df_year = df[df['year'] == year]
         
         if df_year.empty:
-            logger.warning(f"Nu există date pentru anul {year}")
+            logger.warning(f"Nu exists date tonul {year}")
             return None
         
         # Top 20 companii
         df_top = df_year.nlargest(20, 'ai_adoption_index')
         
-        # Sortează pentru afișare corectă (cel mai mic jos)
+        # Sortează tofișare corectă (cel mai mic jos)
         df_top = df_top.sort_values('ai_adoption_index', ascending=True)
         
-        # Folosește sector dacă există, altfel industry
+        # Folosește sector dacă exists, altfel industry
         hover_field = 'sector' if 'sector' in df_top.columns and df_top['sector'].notna().any() else 'industry'
         
         fig = go.Figure(go.Bar(
@@ -540,10 +540,10 @@ class VisualizationGenerator:
             top_n: Numărul de companii de afișat (implicit 10)
         
         Returns:
-            Calea către fișierul HTML generat
+            Path to file HTML generat
         """
         if not indices:
-            logger.warning("Nu există date pentru timeline chart")
+            logger.warning("Nu exists date pentru timeline chart")
             return None
         
         df = pd.DataFrame([i.to_dict() for i in indices])
@@ -602,10 +602,10 @@ class VisualizationGenerator:
             top_n: Numărul de companii de comparat (implicit 5)
         
         Returns:
-            Calea către fișierul HTML generat
+            Path to file HTML generat
         """
         if not indices:
-            logger.warning("Nu există date pentru radar chart")
+            logger.warning("Nu exists date pentru radar chart")
             return None
         
         dimensions = ['intensity_index', 'semantic_index', 'diversity_index',
@@ -678,10 +678,10 @@ class VisualizationGenerator:
             top_n: Numărul de companii de afișat (implicit 20)
         
         Returns:
-            Calea către fișierul HTML generat
+            Path to file HTML generat
         """
         if not indices:
-            logger.warning("Nu există date pentru heatmap")
+            logger.warning("Nu exists date pentru heatmap")
             return None
         
         df = pd.DataFrame([i.to_dict() for i in indices])
@@ -737,19 +737,19 @@ class VisualizationGenerator:
         5.5 - Generează grafic distribuție categorii AI.
         
         Args:
-            references: Lista de referințe (dict-uri cu 'category')
+            references: Lista de references (dict-uri cu 'category')
         
         Returns:
-            Calea către fișierul HTML generat
+            Path to file HTML generat
         """
         if not references:
-            logger.warning("Nu există referințe pentru category distribution")
+            logger.warning("Nu exists references pentru category distribution")
             return None
         
         categories = [ref.get('category', 'Unknown') for ref in references]
         cat_counts = pd.Series(categories).value_counts()
         
-        # Exclude 'Unclassified' dacă există și e prea mare
+        # Exclude 'Unclassified' dacă exists și e prea mare
         if 'Unclassified' in cat_counts.index and cat_counts['Unclassified'] > cat_counts.sum() * 0.5:
             cat_counts = cat_counts.drop('Unclassified')
         
@@ -784,25 +784,25 @@ class VisualizationGenerator:
     
     def generate_group_charts(self, indices: List[AIAdoptionIndex], group_by: str = 'industry') -> Optional[str]:
         """
-        5.7 - Generează grafice pentru analiză per grup (industry/sector/country).
-        v6.0.6: Metodă parametrizată cu group_by.
+        5.7 - Generează grafice tonaliză per grup (industry/sector/country).
+        v6.0.6: Method parametrizată cu group_by.
         
         Args:
             indices: Lista de AIAdoptionIndex
             group_by: Câmpul după care se grupează ('industry', 'sector', 'country')
         
         Returns:
-            Calea către fișierul HTML generat
+            Path to file HTML generat
         """
         if not indices:
-            logger.warning(f"Nu există date pentru {group_by} charts")
+            logger.warning(f"Nu exists date pentru {group_by} charts")
             return None
         
         df = pd.DataFrame([i.to_dict() for i in indices])
         
-        # Verifică dacă coloana există
+        # Checks whether coloana exists
         if group_by not in df.columns:
-            logger.warning(f"Coloana '{group_by}' nu există în date")
+            logger.warning(f"Coloana '{group_by}' does not exist în date")
             return None
         
         # Exclude 'Unknown'
@@ -810,14 +810,14 @@ class VisualizationGenerator:
         df = df[df[group_by].notna()]
         
         if df.empty:
-            logger.warning(f"Nu există date valide pentru {group_by}")
+            logger.warning(f"Nu exists date valide pentru {group_by}")
             return None
         
         # Top 15 grupuri după medie
         top_groups = df.groupby(group_by)['ai_adoption_index'].mean().nlargest(15).index.tolist()
         df_top = df[df[group_by].isin(top_groups)]
         
-        # Creează subplot cu 2 grafice
+        # Create subplot cu 2 grafice
         fig = make_subplots(
             rows=2, cols=1,
             subplot_titles=(
@@ -875,7 +875,7 @@ class VisualizationGenerator:
         
         path = self.output_folder / f"viz_{group_by}.html"
         fig.write_html(str(path))
-        logger.info(f"✓ Grafice {group_by} generate: {path}")
+        logger.info(f"✓ Charts {group_by} generate: {path}")
         return str(path)
     
     def generate_industry_charts(self, indices: List[AIAdoptionIndex]) -> Optional[str]:
@@ -898,10 +898,10 @@ class VisualizationGenerator:
         
         Args:
             indices: Lista de AIAdoptionIndex
-            references: Lista de referințe deduplicate
+            references: Lista de references deduplicate
         
         Returns:
-            Lista de căi către fișierele HTML generate
+            Lista de căi către files HTML generate
         """
         generated = []
         
@@ -960,7 +960,7 @@ class VisualizationGenerator:
     # ═══════════════════════════════════════════════════════════════════════
     
     def _create_trend_chart(self, indices: List[AIAdoptionIndex]) -> Optional[go.Figure]:
-        """Creează grafic trend AI Index per an (intern)."""
+        """Create grafic trend AI Index per an (intern)."""
         if not indices:
             return None
         
@@ -1007,7 +1007,7 @@ class VisualizationGenerator:
         return fig
     
     def _create_group_comparison(self, indices: List[AIAdoptionIndex], group_by: str = 'industry') -> Optional[go.Figure]:
-        """Creează grafic comparație grupuri (intern)."""
+        """Create grafic comparație grupuri (intern)."""
         if not indices:
             return None
         
@@ -1037,7 +1037,7 @@ class VisualizationGenerator:
         return fig
     
     def _create_category_distribution(self, references: List[Dict]) -> Optional[go.Figure]:
-        """Creează grafic distribuție categorii (intern)."""
+        """Create grafic distribuție categorii (intern)."""
         if not references:
             return None
         
@@ -1060,7 +1060,7 @@ class VisualizationGenerator:
         return fig
     
     def _create_company_heatmap(self, indices: List[AIAdoptionIndex]) -> Optional[go.Figure]:
-        """Creează heatmap companii (intern)."""
+        """Create heatmap companii (intern)."""
         if not indices:
             return None
         
@@ -1096,7 +1096,7 @@ class VisualizationGenerator:
         return fig
     
     def _create_radar_chart(self, indices: List[AIAdoptionIndex]) -> Optional[go.Figure]:
-        """Creează grafic radar (intern)."""
+        """Create grafic radar (intern)."""
         if not indices:
             return None
         
@@ -1144,7 +1144,7 @@ class VisualizationGenerator:
 
 class GroupAggregator:
     """
-    Agregator pentru statistici per grup (industry/sector/country).
+    Agregator pentru statistics per grup (industry/sector/country).
     v6.0.6: Înlocuiește IndustryAggregator cu metodă parametrizată.
     """
     
@@ -1161,7 +1161,7 @@ class GroupAggregator:
             group_by: Câmpul după care se grupează ('industry', 'sector', 'country')
         
         Returns:
-            Lista de dicționare cu statistici agregate
+            Lista de dicționare cu statistics agregate
         """
         if indices is None:
             # Citește din DB
@@ -1188,7 +1188,7 @@ class GroupAggregator:
                     total_pages=row[15] if len(row) > 15 else 0,
                     categories_used=row[16] if len(row) > 16 else 0
                 )
-                # Adaugă sector și country dacă există în DB
+                # Add sector și country dacă exists în DB
                 if len(row) > 17:
                     idx.sector = row[5] if len(row) > 5 else 'Unknown'  # Ajustează indexul
                     idx.country = row[6] if len(row) > 6 else 'Unknown'
@@ -1282,7 +1282,7 @@ class GroupAggregator:
                     data['std_deviation'], data['companies_list']
                 ))
             except sqlite3.Error as e:
-                logger.error(f"Eroare inserare industry data: {e}")
+                logger.error(f"Error inserare industry data: {e}")
         
         self.db.conn.commit()
         logger.info(f"✓ Salvat {len([d for d in industry_data if d.get('group_by') == 'industry'])} înregistrări industry")
@@ -1297,7 +1297,7 @@ IndustryAggregator = GroupAggregator
 # ═══════════════════════════════════════════════════════════════════════════
 
 class AnalysisPipeline:
-    """Pipeline complet pentru analiză v6.0.6."""
+    """Pipeline complet tonaliză v6.0.6."""
     
     def __init__(self, config: AnalyzerConfig):
         self.config = config
@@ -1315,7 +1315,7 @@ class AnalysisPipeline:
         logger.info("Analysis Pipeline v6.0.6 inițializat")
     
     def process_document_results(self, doc_results: List[DocumentResult]) -> Dict:
-        """Procesează rezultatele documentelor."""
+        """Process resultele documentslor."""
         all_references = []
         all_indices = []
         
@@ -1324,7 +1324,7 @@ class AnalysisPipeline:
                 self.db.insert_raw_reference(ref)
                 all_references.append(ref)
         
-        logger.info(f"Total referințe raw: {len(all_references)}")
+        logger.info(f"Total references raw: {len(all_references)}")
         
         deduplicated = self.deduplicator.deduplicate_references(all_references)
         self._save_deduplicated(deduplicated)
@@ -1358,7 +1358,7 @@ class AnalysisPipeline:
         }
     
     def _save_deduplicated(self, deduplicated: List[Dict]):
-        """Salvează referințe deduplicate. v6.0.6: Include sector și country."""
+        """Salvează references deduplicate. v6.0.6: Include sector și country."""
         cursor = self.db.conn.cursor()
         for ref in deduplicated:
             try:
@@ -1380,7 +1380,7 @@ class AnalysisPipeline:
                     ref['original_refs']
                 ))
             except sqlite3.Error as e:
-                logger.error(f"Eroare inserare dedup: {e}")
+                logger.error(f"Error inserare dedup: {e}")
         self.db.conn.commit()
     
     def _save_index(self, index: AIAdoptionIndex):
@@ -1404,7 +1404,7 @@ class AnalysisPipeline:
             ))
             self.db.conn.commit()
         except sqlite3.Error as e:
-            logger.error(f"Eroare inserare index: {e}")
+            logger.error(f"Error inserare index: {e}")
     
     def close(self):
         self.db.close()

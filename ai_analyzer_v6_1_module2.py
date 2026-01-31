@@ -1,15 +1,15 @@
 """
 ═══════════════════════════════════════════════════════════════════════════════
-AI SEMANTIC ANALYZER v6.1.2 - MODUL 2: AI DETECTION, CONTEXT & FP REDUCTION
+AI SEMANTIC ANALYZER v6.1.2 - MODUL 2: AI DETECTION, CONTEXT & false positive REDUCTION
 ═══════════════════════════════════════════════════════════════════════════════
 
 CHANGELOG v6.1.2 (Ian 2026):
     - FIX: _detect_by_semantics() acum transmite reference_strength, confidence_score, 
-           confidence_reasons la AIReference (rezolvă "cannot access local variable 'ref'")
+           confidence_reasons la AIReference (fixes "cannot access local variable 'ref'")
 
 CHANGELOG v6.1.1 (Ian 2026):
     - Populează AIReference.reference_strength / confidence_score / confidence_reasons (nu doar în detection_method)
-    - Compat export: strength/confidence apar în RAW și DEDUP
+    - Compat export: strength/confidence apar în RAW și deduplication
     - Version bump 6.1.1
 
 
@@ -29,7 +29,7 @@ AI SEMANTIC ANALYZER v6.0 - MODUL 2: PDF PROCESSING & EXTRACTION
         - Robotics/RPA classification functions
         - Improved context extraction cu marcaje >>><<<
         - Category classifier v6.1 cu fallback rules
-        - False positive filter v6.1 cu validare text corupt
+        - false positive filter v6.1 cu validare text corupt
         - Text corruption detection pentru OCR
         - Context extractor cu sentence-based extraction
 
@@ -83,7 +83,7 @@ from ai_analyzer_v6_1_module1 import (
 import warnings
 import logging
 
-# Suprimă mesajele deranjante din PDF processing
+# Suppress noisy messages din PDF processing
 warnings.filterwarnings("ignore")
 logging.getLogger("pdfminer").setLevel(logging.CRITICAL)
 logging.getLogger("pdfplumber").setLevel(logging.CRITICAL)
@@ -105,7 +105,7 @@ class SemanticModelLoader:
     
     def __init__(self):
         if SemanticModelLoader._model is None:
-            logger.info(f"Încărcare model semantic: {self.MODEL_NAME}")
+            logger.info(f"Loading model semantic: {self.MODEL_NAME}")
             start_time = time.time()
             SemanticModelLoader._model = SentenceTransformer(self.MODEL_NAME)
             logger.info(f"Model încărcat în {time.time() - start_time:.2f}s")
@@ -251,7 +251,7 @@ AI_CANONICAL_DESCRIPTIONS = [
     "AI compliance with regulations and standards",
     "AI safety and alignment initiatives",
     
-    # Data & Analytics
+    # Date & Analytics
     "predictive analytics using machine learning",
     "data-driven insights with artificial intelligence",
     "AI for business intelligence and forecasting",
@@ -458,7 +458,7 @@ def get_text_cleaner() -> TextCleaner:
 
 def is_text_corrupted(text: str) -> Tuple[bool, str]:
     """
-    Verifică dacă textul extras este corupt/ilizibil.
+    Checks whether textul extras este corupt/ilizibil.
     Returns: (is_corrupted, reason)
     """
     if not text or len(text) < 100:
@@ -509,14 +509,14 @@ class PDFTextExtractor:
             (text, num_pages, text_status)
             text_status: 'valid', 'corrupted_ocr_success', 'corrupted_ocr_failed', 'ocr_needed', 'empty'
         """
-        logger.info(f"Extragere text din: {pdf_path}")
+        logger.info(f"Extracting text from: {pdf_path}")
         
         text, num_pages = self._extract_with_pdfplumber(pdf_path)
         
         if len(text.strip()) < self.config.min_text_length:
             text, num_pages = self._extract_with_pymupdf(pdf_path)
         
-        # Verifică dacă textul e corupt
+        # Checks whether textul e corupt
         is_corrupted, reason = is_text_corrupted(text)
         
         if is_corrupted and reason != "empty":
@@ -526,10 +526,10 @@ class PDFTextExtractor:
                 is_still_corrupted, _ = is_text_corrupted(text_ocr)
                 if not is_still_corrupted and len(text_ocr) > len(text) * 0.5:
                     text = self.text_cleaner.clean_text(text_ocr)
-                    logger.info(f"✓ OCR reușit: {len(text)} caractere din {num_pages} pagini")
+                    logger.info(f"✓ OCR succeeded: {len(text)} caractere din {num_pages} pagini")
                     return text, num_pages, "corrupted_ocr_success"
                 else:
-                    logger.warning(f"✗ OCR eșuat pentru {pdf_path}")
+                    logger.warning(f"✗ OCR failed pentru {pdf_path}")
                     return text, num_pages, "corrupted_ocr_failed"
             else:
                 logger.warning(f"OCR indisponibil pentru {pdf_path}")
@@ -554,7 +554,7 @@ class PDFTextExtractor:
                         text_parts.append(page_text)
             return "\n".join(text_parts), num_pages
         except Exception as e:
-            logger.warning(f"Eroare pdfplumber: {e}")
+            logger.warning(f"pdfplumber error: {e}")
             return "", 0
     
     def _extract_with_pymupdf(self, pdf_path: str) -> Tuple[str, int]:
@@ -570,7 +570,7 @@ class PDFTextExtractor:
             doc.close()
             return "\n".join(text_parts), num_pages
         except Exception as e:
-            logger.warning(f"Eroare PyMuPDF: {e}")
+            logger.warning(f"PyMuPDF error: {e}")
             return "", 0
     
     def _extract_with_ocr(self, pdf_path: str) -> str:
@@ -587,7 +587,7 @@ class PDFTextExtractor:
             doc.close()
             return "\n".join(text_parts)
         except Exception as e:
-            logger.warning(f"Eroare OCR: {e}")
+            logger.warning(f"OCR error: {e}")
             return ""
 
 
@@ -598,8 +598,8 @@ class PDFTextExtractor:
 class ContextExtractor:
     """
     Extractor context v6.0.1
-    - Extrage N propoziții înainte și după termenul AI
-    - Marchează termenul cu >>>termen<<< pentru highlighting în Excel
+    - Extrage N propositions înainte și după termenul AI
+    - Marks termenul cu >>>termen<<< pentru highlighting în Excel
     - Elimină boilerplate
     """
     
@@ -627,19 +627,19 @@ class ContextExtractor:
     def extract_context_with_sentences(self, text: str, match_start: int, match_end: int,
                                        highlight: bool = True) -> Tuple[str, str]:
         """
-        Extrage context bazat pe propoziții și marchează termenul AI.
+        Extrage context bazat pe propositions și marchează termenul AI.
         Returns: (context_with_markers, ai_term)
         """
         ai_term = text[match_start:match_end]
         
-        # Fereastră mare pentru găsirea propozițiilor
+        # Fereastră mare pentru găsirea propositionslor
         window_start = max(0, match_start - 2000)
         window_end = min(len(text), match_end + 2000)
         window_text = text[window_start:window_end]
         
         relative_match_start = match_start - window_start
         
-        # Split în propoziții
+        # Split în propositions
         sentences = self.SENTENCE_SPLIT_PATTERN.split(window_text)
         
         # Găsește propoziția care conține termenul
@@ -653,20 +653,20 @@ class ContextExtractor:
                 break
             current_pos = sentence_end + 1
         
-        # Extrage propozițiile din jur
+        # Extrage propositionsle din jur
         start_idx = max(0, target_sentence_idx - self.sentences_before)
         end_idx = min(len(sentences), target_sentence_idx + self.sentences_after + 1)
         
         context_sentences = sentences[start_idx:end_idx]
         context = ' '.join(context_sentences)
         
-        # Curăță
+        # Clear
         context = self._clean_boilerplate(context)
         if self.text_cleaner:
             context = self.text_cleaner.clean_text(context)
         context = re.sub(r'\s+', ' ', context).strip()
         
-        # Marchează termenul AI
+        # Marks termenul AI
         if highlight and ai_term:
             term_pattern = re.compile(re.escape(ai_term), re.IGNORECASE)
             term_match = term_pattern.search(context)
@@ -757,7 +757,7 @@ class CategoryClassifier:
          r'trustworthy|accountab)',
          'Risk & Compliance'),
         
-        # Data & Analytics
+        # Date & Analytics
         (r'(?:predict(?:ive|ion)|analytics|data[\s-]?driven|'
          r'forecast|business\s+intelligence|insight|algorithm|'
          r'(?:advanced|augmented)\s+analytics)',
@@ -840,11 +840,11 @@ class CategoryClassifier:
             max_score = scores[best_category]
             confidence = min(1.0, max_score / 1.5)  # Normalizare
             
-            if confidence >= 0.25:  # Threshold scăzut pentru a permite mai multe clasificări
+            if confidence >= 0.25:  # Threshold scăzut to enable mai multe clasificări
                 return best_category, confidence
         
         # ═══════════════════════════════════════════════════════════════
-        # PASUL 2: Fallback rules (dacă AI_CATEGORIES nu a dat rezultate)
+        # PASUL 2: Fallback rules (dacă AI_CATEGORIES nu a dat resulte)
         # ═══════════════════════════════════════════════════════════════
         for pattern, category in self.compiled_fallback:
             if pattern.search(combined):
@@ -853,7 +853,7 @@ class CategoryClassifier:
         # ═══════════════════════════════════════════════════════════════
         # PASUL 3: Nicio potrivire - încearcă clasificare bazată pe text
         # ═══════════════════════════════════════════════════════════════
-        # Pentru cazuri cu termeni generici, clasifică în Data & Analytics
+        # Pentru cazuri cu termeni generici, clasifică în Date & Analytics
         generic_ai_terms = ['ai', 'ml', 'artificial intelligence', 'machine learning']
         if any(term in combined for term in generic_ai_terms):
             return 'Data & Analytics', 0.2  # Default pentru termeni generici
@@ -862,7 +862,7 @@ class CategoryClassifier:
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# FALSE POSITIVE FILTER v6.1 - CU VALIDARE TEXT SCURT ȘI ENCODING
+# false positive FILTER v6.1 - CU VALIDARE TEXT SCURT ȘI ENCODING
 # ═══════════════════════════════════════════════════════════════════════════
 
 # Importă AI_CONTEXT_VALIDATORS din module1
@@ -892,18 +892,18 @@ class FalsePositiveFilter:
     
     def is_false_positive(self, text: str, context: str) -> bool:
         """
-        Verifică dacă referința e false pozitiv.
+        Checks whether referința e false pozitiv.
         
         Returns True dacă:
         - Match-uiește un pattern false pozitiv
         - Textul e corupt (encoding issues)
-        - Text scurt fără context AI valid
+        - Text scurt without context AI valid
         """
-        # 1. Verifică text/context corupt
+        # 1. Check text/context corupt
         if self._is_corrupted_text(context):
             return True
         
-        # 2. Verifică pattern-uri false pozitive
+        # 2. Check pattern-uri false pozitive
         combined = f"{text} {context}"
         for pattern in self.compiled_patterns:
             if pattern.search(combined):
@@ -930,20 +930,20 @@ class FalsePositiveFilter:
         if len(text) > 100 and space_count / len(text) < 0.05:
             return True
         
-        # Secvențe lungi fără vocale (imposibil în engleză)
+        # Secvențe lungi without vocale (imposibil în engleză)
         if re.search(r'[bcdfghjklmnpqrstvwxzBCDFGHJKLMNPQRSTVWXZ]{8,}', text):
             return True
         
         return False
     
     def _has_valid_ai_context(self, context: str) -> bool:
-        """Verifică dacă contextul confirmă că e vorba de AI real."""
+        """Checks whether contextul confirmă că e vorba de AI real."""
         if not context:
             return False
         
         context_lower = context.lower()
         
-        # Verifică dacă contextul conține termeni AI reali
+        # Checks whether contextul conține termeni AI reali
         for validator in self.context_validators:
             if validator in context_lower:
                 return True
@@ -957,17 +957,17 @@ class FalsePositiveFilter:
 
 class AIReferenceDetector:
     """
-    Detector referințe AI v6.1 (refactor anti-false-positive):
+    Detector references AI v6.1 (refactor anti-false-positive):
       - Separă triggers HARD vs SOFT (buzzword gating)
       - Rulează validatori pe context (actionability / specificity / marketing-only)
-      - Calculează confidence_score și etichetează referințele slabe ca mention_only (FP candidates)
+      - Calculează confidence_score și etichetează referencesle slabe ca mention_only (false-positive candidates)
 
     IMPORTANT: Pentru a păstra compatibilitatea cu restul softului (Module 1/3/4),
     strength/confidence sunt înregistrate în detection_method sub formă de metadate.
     (La cererea ta, vom actualiza ulterior și celelalte module ca să aibă câmpuri dedicate.)
     """
 
-    # Prag strict pentru semantic-only (fără HARD + fără semnal de implementare)
+    # Prag strict pentru semantic-only (without HARD + without semnal de implementare)
     DEFAULT_SEMANTIC_STRICT_THRESHOLD = 0.68
 
     # ────────────────────────────────────────────────────────────────────
@@ -1137,7 +1137,7 @@ class AIReferenceDetector:
         doc_type: str
     ) -> Tuple[float, str, List[str]]:
         """
-        Returnează: (confidence_score 0..1, strength label, reasons)
+        Returns: (confidence_score 0..1, strength label, reasons)
         strength: 'strong'|'medium'|'mention_only'
         """
         reasons: List[str] = []
@@ -1235,7 +1235,7 @@ class AIReferenceDetector:
                         text, match.start(), match.end(), highlight=True
                     )
 
-                    # False positive check (fără marcaje)
+                    # false positive check (without marcaje)
                     context_clean = context.replace('>>>', '').replace('<<<', '')
                     if self.fp_filter.is_false_positive(matched_text, context_clean):
                         continue
@@ -1261,7 +1261,7 @@ class AIReferenceDetector:
                         doc_type=doc_type
                     )
 
-                    # Dacă e SOFT și iese mention_only, îl păstrăm (FP candidate), nu îl eliminăm
+                    # Dacă e SOFT și iese mention_only, îl păstrăm (false positive candidate), nu îl eliminăm
                     detection_method = self._format_detection_method(
                         "pattern", trigger_type, strength, conf, reasons
                     )
@@ -1331,7 +1331,7 @@ class AIReferenceDetector:
                 if score < chosen_thr:
                     continue
 
-                # FP filter pentru semantic
+                # false positive filter pentru semantic
                 if self.fp_filter.is_false_positive("", para):
                     continue
 
@@ -1470,7 +1470,7 @@ class FilenameParser:
         if len(parts) >= 1:
             company_part = parts[0].strip()
             
-            # Curăță compania de eventuale numere rămase
+            # Clear compania de eventuale numere rămase
             company_part = re.sub(r'^\d+\.\s*', '', company_part)
             
             if company_part:

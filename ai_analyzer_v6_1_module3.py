@@ -4,21 +4,21 @@ AI SEMANTIC ANALYZER v6.1.1 - MODUL 3: ADVANCED ANALYSIS & DEDUPLICATION
 ═══════════════════════════════════════════════════════════════════════════════
 
 CHANGELOG v6.1.1 (Ian 2026):
-    - DEDUP: propagă reference_strength (representative) + confidence_score/reasons în output
-    - DEDUP: calculează avg_confidence_score și include source (representative) + sources_files
+    - deduplication: propagă reference_strength (representative) + confidence_score/reasons în output
+    - deduplication: calculationează avg_confidence_score și include source (representative) + sources_files
     - Version bump 6.1.1
 
 CHANGELOG v6.1.0 (Ianuarie 2026):
-    - FP handling: referințe cu reference_strength='mention_only' sunt excluse din AI Adoption Index
-    - Deduplicare: representative selection ia în calcul confidence_score
+    - false positive handling: references cu reference_strength='mention_only' sunt excluse din AI Adoption Index
+    - Deduplicare: representative selection ia în calculation confidence_score
     - Compat: dacă strength/confidence lipsesc, sunt extrase din detection_method (strength=..., conf=...)
 
 CHANGELOG V6.0.6
     - Adaugare sector si tara
 
 CHANGELOG v6.0.5:
-    - FIX: Corectat număr categorii în _calculate_diversity (17 → 13)
-    - Folosește len(AI_CATEGORIES) pentru calcul dinamic
+    - FIX: Corectat număr categorii în _calculationate_diversity (17 → 13)
+    - Folosește len(AI_CATEGORIES) pentru calculation dinamic
     - MATURITY_PATTERNS cu GenAI în toate stadiile
     - FUTURE_PATTERNS cu timelines 2025-2028
     - COMMITMENT_PATTERNS cu 'genai_specific' (weight 1.8)
@@ -104,7 +104,7 @@ class FinBERTSentimentAnalyzer:
         self.finbert_available = FINBERT_AVAILABLE
         
         if self.finbert_available:
-            logger.info("Încărcare FinBERT...")
+            logger.info("Loading FinBERT...")
             try:
                 from transformers import AutoTokenizer, AutoModelForSequenceClassification
                 import torch
@@ -117,7 +117,7 @@ class FinBERTSentimentAnalyzer:
                 self.torch = torch
                 logger.info(f"✓ FinBERT pe {self.device}")
             except Exception as e:
-                logger.error(f"Eroare FinBERT: {e}")
+                logger.error(f"Error FinBERT: {e}")
                 self.finbert_available = False
     
     def analyze_sentiment(self, text: str) -> Tuple[str, float]:
@@ -524,7 +524,7 @@ class CommitmentDetector:
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# AI ADOPTION INDEX CALCULATOR v6.0.5
+# AI Adoption Index CALCULATOR v6.0.5
 # ═══════════════════════════════════════════════════════════════════════════
 
 class AIAdoptionIndexCalculatorV6:
@@ -533,7 +533,7 @@ class AIAdoptionIndexCalculatorV6:
     
     V6.0.5 Adaugare sector si tara
 
-    FIX v6.0.5: Corectat numărul de categorii în _calculate_diversity
+    FIX v6.0.5: Corectat numărul de categorii în _calculationate_diversity
     - Anterior: math.log2(17) - GREȘIT
     - Acum: math.log2(len(AI_CATEGORIES)) - CORECT (13 categorii)
     """
@@ -550,7 +550,7 @@ class AIAdoptionIndexCalculatorV6:
     
     def calculate_index(self, doc_result: DocumentResult) -> AIAdoptionIndex:
         refs_all = doc_result.references
-        # v6.1.0: Exclude mention_only from index calculations (kept for audit)
+        # v6.1.0: Exclude mention_only from index calculationations (kept for audit)
         refs = [r for r in refs_all if not _is_mention_only(r)]
         
         if not refs:
@@ -597,7 +597,7 @@ class AIAdoptionIndexCalculatorV6:
     
     def _calculate_intensity(self, refs: List[AIReference], total_pages: int) -> float:
         """
-        Calculează intensitatea referințelor AI per pagină.
+        Calculează intensitatea referenceslor AI per pagină.
         
         Formula: min(1.0, num_refs / total_pages * 10)
         """
@@ -607,7 +607,7 @@ class AIAdoptionIndexCalculatorV6:
     
     def _calculate_semantic(self, refs: List[AIReference]) -> float:
         """
-        Calculează scorul semantic mediu pentru referințele peste threshold.
+        Calculează scorul semantic mediu pentru referencesle peste threshold.
         """
         scores = [r.semantic_score for r in refs if r.semantic_score > self.config.semantic_threshold]
         return np.mean(scores) if scores else 0.0
@@ -681,7 +681,7 @@ if __name__ == "__main__":
     print("AI SEMANTIC ANALYZER v6.0.5 - MODUL 3: ADVANCED ANALYSIS")
     print("=" * 80)
     print("\n✓ Module 3 v6.0.5 încărcat!")
-    print(f"\n✓ FIX: _calculate_diversity folosește {len(AI_CATEGORIES)} categorii (nu 17)")
+    print(f"\n✓ FIX: _calculationate_diversity uses {len(AI_CATEGORIES)} categorii (nu 17)")
     print("\nFeatures:")
     print("  - ImprovedSentimentAnalyzer (governance adjustment)")
     print("  - MATURITY_PATTERNS cu GenAI")

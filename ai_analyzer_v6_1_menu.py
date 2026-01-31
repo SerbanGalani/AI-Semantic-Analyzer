@@ -4,32 +4,32 @@ AI SEMANTIC ANALYZER v6.1.2 - MODUL MENIU INTERACTIV
 ═══════════════════════════════════════════════════════════════════════════════
 
 CHANGELOG v6.1.2 (Ian 2026):
-    - FIX: Eroare "cannot access local variable 'ref'" în detecția semantică
-    - FIX: DocumentResult lipsea sector/country pentru documente fără rezultat
-    - FIX: Export RAW acum include reference_strength, confidence_score, confidence_reasons
-    - FIX: Export DEDUP cu placeholder pentru câmpurile de confidence
-    - FIX: Calcul Index folosește schema corectă pentru ai_references_deduplicated
-    - FIX: AIReference în _detect_by_semantics primește acum strength/conf/reasons
+    - FIX: Error "cannot access local variable 'ref'" in semantic detection
+    - FIX: DocumentResult was missing sector/country for documents without results
+    - FIX: Export RAW now includes reference_strength, confidence_score, confidence_reasons
+    - FIX: Export deduplication cu placeholder for confidence-related fields
+    - FIX: Calcul Index uses the the correct schema toi_references_deduplicated
+    - FIX: AIReference în _detect_by_semantics now receives strength/conf/reasons
 
 CHANGELOG v6.0.5:
-    - NOU: Opțiunea 1.6 - Re-procesare documente cu TEXT CORUPT (OCR)
+    - NOU: Opțiunea 1.6 - re-analyze documents cu TEXT CORUPT (OCR)
     - NOU: Coloana text_status în processed_documents pentru tracking status text
     - NOU: DocumentProcessor.process_pdf() returnează acum (result, text_status)
     - NOU: mark_document_processed() acceptă parametrul text_status
     - NOU: Detectare automată text corupt (encoding issues, OCR necesar)
-    - ÎMBUNĂTĂȚIT: Statistici extinse cu documente corupte/OCR
+    - IMPROVED: Statistici extinse cu documents corupte/OCR
     
 CHANGELOG v6.0.4:
     - RESTRUCTURARE COMPLETĂ opțiuni 1.x:
-      * 1.1 = Procesează TOATE documentele (noi + re-analiză existente)
-      * 1.2 = Procesează BATCH după poziții (noi + re-analiză în range)
-      * 1.3 = Procesează doar documente NOI - toate neprocesate
-      * 1.4 = Procesează doar documente NOI - batch de N
-      * 1.5 = Reverificare documente FĂRĂ referințe AI
-      * 1.6 = Re-procesare documente cu TEXT CORUPT (OCR) [NOU în v6.0.5]
-    - La re-analiză se incrementează occurrence_count pentru referințe existente
-    - Referințele noi găsite la re-analiză se adaugă corect
-    - Statistici separate pentru documente noi vs re-analizate
+      * 1.1 = Process ALL documentsle (noi + re-analysis existing)
+      * 1.2 = Process BATCH după positions (noi + re-analysis în range)
+      * 1.3 = Process doar documents NOI - toate neprocessed
+      * 1.4 = Process doar documents NOI - batch de N
+      * 1.5 = Reverificare documents WITHOUT references AI
+      * 1.6 = re-analyze documents cu TEXT CORUPT (OCR) [NOU în v6.0.5]
+    - La re-analysis se incrementează occurrence_count pentru references existing
+    - Referințele noi found la re-analysis se adaugă corect
+    - Statistici separate for documents noi vs re-analyzed
     - Mesaje clare despre ce face fiecare opțiune
 
 ═══════════════════════════════════════════════════════════════════════════════
@@ -69,25 +69,25 @@ try:
         AnalysisPipeline
     )
 except ImportError as e:
-    print(f"EROARE: Nu s-au putut importa modulele necesare: {e}")
-    print("Asigură-te că toate fișierele ai_analyzer_v6_1_module*.py sunt în același folder.")
+    print(f"ERROR: Could not import the required modules: {e}")
+    print("Make sure that all files ai_analyzer_v6_1_module*.py are in the same folder.")
     sys.exit(1)
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# EXTENDED DATABASE MANAGER - cu tracking documente procesate și text_status
+# EXTENDED DATABASE MANAGER - cu tracking documents processed și text_status
 # ═══════════════════════════════════════════════════════════════════════════════
 
 class ExtendedDatabaseManager(DatabaseManager):
-    """Database Manager extins cu tracking pentru documente procesate și text_status."""
+    """Datebase Manager extins cu tracking for documents processed și text_status."""
     
     def create_tables(self):
-        """Creează toate tabelele, inclusiv processed_documents cu text_status."""
+        """Create toate tabelele, inclusiv processed_documents cu text_status."""
         # Apelează metoda din clasa părinte
         super().create_tables()
         
         cursor = self.conn.cursor()
         
-        # Tabelă pentru tracking documente procesate (include text_status)
+        # Tabelă pentru tracking documents processed (include text_status)
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS processed_documents (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -108,21 +108,21 @@ class ExtendedDatabaseManager(DatabaseManager):
             )
         """)
         
-        # Adaugă coloana occurrence_count la ai_references_raw dacă nu există
+        # Add coloana occurrence_count la ai_references_raw dacă does not exist
         try:
             cursor.execute("ALTER TABLE ai_references_raw ADD COLUMN occurrence_count INTEGER DEFAULT 1")
             logger.info("Adăugat coloana occurrence_count la ai_references_raw")
         except:
-            pass  # Coloana există deja
+            pass  # Coloana exists deja
         
-        # Adaugă coloana ref_hash pentru identificare unică
+        # Add coloana ref_hash pentru identificare unică
         try:
             cursor.execute("ALTER TABLE ai_references_raw ADD COLUMN ref_hash TEXT")
             logger.info("Adăugat coloana ref_hash la ai_references_raw")
         except:
             pass
         
-                # v6.1.1: FP meta columns (reference_strength / confidence_score / confidence_reasons)
+                # v6.1.1: false positive meta columns (reference_strength / confidence_score / confidence_reasons)
         try:
             cursor.execute("ALTER TABLE ai_references_raw ADD COLUMN reference_strength TEXT DEFAULT 'unknown'")
             logger.info("Adăugat coloana reference_strength la ai_references_raw")
@@ -139,12 +139,12 @@ class ExtendedDatabaseManager(DatabaseManager):
         except:
             pass
 
-        # Adaugă coloana text_status dacă nu există (pentru DB existente)
+        # Add coloana text_status dacă does not exist (pentru DB existing)
         try:
             cursor.execute("ALTER TABLE processed_documents ADD COLUMN text_status TEXT DEFAULT 'valid'")
             logger.info("Adăugat coloana text_status la processed_documents")
         except:
-            pass  # Coloana există deja
+            pass  # Coloana exists deja
         
         # Index pentru căutare rapidă
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_processed_source ON processed_documents(source)")
@@ -155,13 +155,13 @@ class ExtendedDatabaseManager(DatabaseManager):
         logger.info("✓ Tabele extinse create/verificate (v6.0.6)")
     
     def is_document_processed(self, source: str) -> bool:
-        """Verifică dacă un document a fost procesat."""
+        """Checks whether un document a fost procesat."""
         cursor = self.conn.cursor()
         cursor.execute("SELECT id FROM processed_documents WHERE source = ?", (source,))
         return cursor.fetchone() is not None
     
     def get_processed_documents(self) -> set:
-        """Returnează set-ul de documente procesate."""
+        """Returns the set of de documents processed."""
         cursor = self.conn.cursor()
         cursor.execute("SELECT source FROM processed_documents")
         return set(row[0] for row in cursor.fetchall())
@@ -169,18 +169,18 @@ class ExtendedDatabaseManager(DatabaseManager):
     def mark_document_processed(self, doc_result: 'DocumentResult', refs_found: int, 
                                file_hash: str = None, text_status: str = 'valid'):
         """
-        Marchează un document ca procesat sau actualizează dacă există.
+        Marks un document ca procesat sau updates dacă exists.
         
         Args:
-            doc_result: Rezultatul procesării documentului
-            refs_found: Numărul de referințe AI găsite
-            file_hash: Hash-ul fișierului (opțional)
+            doc_result: Rezultatul procesării documentui
+            refs_found: Numărul de references AI found
+            file_hash: Hash-ul fileui (opțional)
             text_status: Statusul textului extras - 'valid', 'corrupted_ocr_success', 
                         'corrupted_ocr_failed', 'ocr_needed', 'empty', 'error'
         """
         cursor = self.conn.cursor()
         
-        # Verifică dacă documentul există deja
+        # Checks whether document exists deja
         cursor.execute("SELECT id, process_count FROM processed_documents WHERE source = ?", 
                       (doc_result.source,))
         existing = cursor.fetchone()
@@ -214,15 +214,15 @@ class ExtendedDatabaseManager(DatabaseManager):
     
     def insert_or_update_reference(self, ref: 'AIReference') -> Tuple[bool, bool]:
         """
-        Inserează sau actualizează o referință.
-        Returnează: (is_new, was_updated)
+        Inserează sau updates o referință.
+        Returns: (is_new, was_updated)
         """
         cursor = self.conn.cursor()
         
         # Generează hash unic pentru referință
         ref_hash = self._generate_ref_hash(ref)
         
-        # Verifică dacă referința există deja (prin UNIQUE constraint fields)
+        # Checks whether referința exists deja (prin UNIQUE constraint fields)
         cursor.execute("""
             SELECT id, occurrence_count FROM ai_references_raw 
             WHERE company = ? AND year = ? AND doc_type = ? AND page = ? AND text = ?
@@ -231,7 +231,7 @@ class ExtendedDatabaseManager(DatabaseManager):
         existing = cursor.fetchone()
         
         if existing:
-            # Referința există - incrementează occurrence_count
+            # Referința exists - incrementează occurrence_count
             ref_id, current_count = existing
             new_count = (current_count or 1) + 1
             
@@ -255,9 +255,9 @@ class ExtendedDatabaseManager(DatabaseManager):
             
             self.conn.commit()
             logger.debug(f"Referință actualizată (occurrence={new_count}): {ref.text[:50]}...")
-            return (False, True)  # Nu e nouă, dar a fost actualizată
+            return (False, True)  # Nu e new, dar a fost actualizată
         else:
-            # Referința nu există - inserează nouă
+            # Referința does not exist - inserează new
             try:
                 cursor.execute("""
                     INSERT INTO ai_references_raw 
@@ -274,13 +274,13 @@ class ExtendedDatabaseManager(DatabaseManager):
                       float(getattr(ref, "confidence_score", 0.0) or 0.0), 
                       getattr(ref, "confidence_reasons", "") or ""))
                 self.conn.commit()
-                logger.debug(f"Referință nouă inserată: {ref.text[:50]}...")
-                return (True, False)  # Este nouă
+                logger.debug(f"Referință newly inserted: {ref.text[:50]}...")
+                return (True, False)  # Este new
                 
             except Exception as e:
-                # Dacă tot apare UNIQUE constraint (race condition), actualizează
+                # Dacă tot appears UNIQUE constraint (race condition), updates
                 if "UNIQUE constraint failed" in str(e):
-                    logger.warning(f"UNIQUE constraint - actualizez referința existentă")
+                    logger.warning(f"UNIQUE constraint - actualizez referința existing")
                     cursor.execute("""
                         UPDATE ai_references_raw 
                         SET occurrence_count = COALESCE(occurrence_count, 1) + 1,
@@ -313,16 +313,16 @@ class ExtendedDatabaseManager(DatabaseManager):
         # Generează SHA-256 și returnează primele 32 caractere
         return hashlib.sha256(unique_str.encode('utf-8')).hexdigest()[:32]    
     def get_processing_stats(self) -> Dict:
-        """Obține statistici detaliate despre procesare, inclusiv text_status."""
+        """Get detailed statistics despre procesare, inclusiv text_status."""
         cursor = self.conn.cursor()
         
         stats = {}
         
-        # Documente procesate
+        # Documente processed
         cursor.execute("SELECT COUNT(*) FROM processed_documents")
         stats['total_documents_processed'] = cursor.fetchone()[0]
         
-        # Documente procesate de mai multe ori
+        # Documente processed de mai multe ori
         cursor.execute("SELECT COUNT(*) FROM processed_documents WHERE process_count > 1")
         stats['documents_reprocessed'] = cursor.fetchone()[0]
         
@@ -341,7 +341,7 @@ class ExtendedDatabaseManager(DatabaseManager):
             stats['unique_references'] = cursor.fetchone()[0] or 0
             stats['total_occurrences'] = stats['unique_references']
         
-        # Documente fără referințe
+        # Documente without references
         cursor.execute("SELECT COUNT(*) FROM processed_documents WHERE refs_found = 0")
         stats['documents_without_refs'] = cursor.fetchone()[0]
         
@@ -369,7 +369,7 @@ class ExtendedDatabaseManager(DatabaseManager):
     
     def insert_raw_reference(self, ref: 'AIReference'):
         """
-        Metodă de compatibilitate cu codul existent.
+        Method de compatibilitate cu codul existent.
         Redirecțează către insert_or_update_reference.
         """
         return self.insert_or_update_reference(ref)
@@ -384,7 +384,7 @@ class MetadataExtractor:
     
     @staticmethod
     def is_chinese_document(filename: str) -> bool:
-        """Verifică dacă documentul este în chineză."""
+        """Checks whether document este în chineză."""
         filename_clean = filename.strip()
         return (filename_clean.endswith(' CN') or 
                 filename_clean.endswith('_CN') or 
@@ -398,10 +398,10 @@ class MetadataExtractor:
 
 class DocumentProcessor:
     """
-    Procesor pentru documente PDF v6.0.6.
+    Processor for documents PDF v6.0.6.
     
     MODIFICARE v6.0.5: process_pdf() returnează acum (DocumentResult, text_status)
-    în loc de doar DocumentResult, pentru a permite tracking-ul statusului textului.
+    instead of doar DocumentResult, to enable tracking the text-status.
     """
     
     def __init__(self, config: AnalyzerConfig):
@@ -412,20 +412,20 @@ class DocumentProcessor:
     
     def process_pdf(self, pdf_path: str, company_info: Optional[Dict] = None) -> Tuple[Optional[DocumentResult], str]:
         """
-        Procesează un singur PDF și returnează (DocumentResult, text_status).
+        Process un singur PDF și returnează (DocumentResult, text_status).
         v6.0.6: Include sector și country.
         """
         try:
             text, num_pages, text_status = self.pdf_extractor.extract_text_from_pdf(pdf_path)
             
             if not text or len(text) < 100:
-                logger.warning(f"Text insuficient în {pdf_path}")
+                logger.warning(f"Insufficient text in {pdf_path}")
                 return None, text_status if text_status else 'empty'
             
             filename = Path(pdf_path).name
             parsed = self.filename_parser.parse_filename(filename)
             
-            # Completează cu company_info dacă există - v6.0.6: include sector, country
+            # Completează cu company_info dacă exists - v6.0.6: include sector, country
             if company_info:
                 parsed['position'] = company_info.get('position', parsed.get('position', 0))
                 parsed['sector'] = company_info.get('sector', parsed.get('sector', 'Unknown'))
@@ -434,7 +434,7 @@ class DocumentProcessor:
                 if not parsed.get('company'):
                     parsed['company'] = company_info.get('company', 'Unknown')
             
-            # Creează DocumentResult - v6.0.6: include sector, country
+            # Create DocumentResult - v6.0.6: include sector, country
             doc_result = DocumentResult(
                 company=parsed.get('company', 'Unknown'),
                 year=parsed.get('year', 2024),
@@ -448,7 +448,7 @@ class DocumentProcessor:
                 text_length=len(text)
             )
             
-            # Detectează referințe AI - v6.0.6: include sector, country
+            # Detectează references AI - v6.0.6: include sector, country
             references = self.ai_detector.detect_references(
                 text=text,
                 company=doc_result.company,
@@ -464,11 +464,11 @@ class DocumentProcessor:
             for ref in references:
                 doc_result.add_reference(ref)
             
-            logger.info(f"Procesat {filename}: {len(references)} referințe găsite (text_status={text_status})")
+            logger.info(f"Processed {filename}: {len(references)} references found (text_status={text_status})")
             return doc_result, text_status
             
         except Exception as e:
-            logger.error(f"Eroare procesare {pdf_path}: {e}")
+            logger.error(f"Processing error {pdf_path}: {e}")
             return None, 'error'
 
 
@@ -477,9 +477,9 @@ class DocumentProcessor:
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def load_fortune500_data(csv_path: str) -> Dict[str, Dict]:
-    """Încarcă date Fortune 500 din CSV. v6.0.6: Include Sector, Industry, Country."""
+    """Load date Fortune 500 din CSV. v6.0.6: Include Sector, Industry, Country."""
     if not csv_path or not Path(csv_path).exists():
-        logger.warning("CSV Fortune 500 nu există, se folosesc date din filename")
+        logger.warning("Fortune 500 CSV not found; falling back to filename metadata")
         return {}
     
     try:
@@ -505,7 +505,7 @@ def load_fortune500_data(csv_path: str) -> Dict[str, Dict]:
                 country_col = col
         
         if not company_col:
-            logger.warning("Coloană company negăsită în CSV")
+            logger.warning("Company column not found in CSV")
             return {}
         
         data = {}
@@ -519,16 +519,16 @@ def load_fortune500_data(csv_path: str) -> Dict[str, Dict]:
                 'country': str(row[country_col]).strip() if country_col and pd.notna(row[country_col]) else 'Unknown'
             }
         
-        logger.info(f"✓ Încărcat {len(data)} companii din Fortune 500 (cu Sector, Industry, Country)")
+        logger.info(f"✓ Loaded {len(data)} companii din Fortune 500 (cu Sector, Industry, Country)")
         return data
         
     except Exception as e:
-        logger.error(f"Eroare încărcare CSV: {e}")
+        logger.error(f"CSV loading error: {e}")
         return {}
 
 
 def match_company(filename: str, fortune500_data: Dict[str, Dict]) -> Optional[Dict]:
-    """Găsește compania din Fortune 500 pe baza filename."""
+    """Găsește compania din Fortune 500 based on filename."""
     if not fortune500_data:
         return None
     
@@ -563,7 +563,7 @@ class MenuManager:
         self.db_manager = None
         self.processor = None
         self.deduplicator = None
-        self.index_calculator = None
+        self.index_calculationator = None
         self.excel_exporter = None
         self.viz_generator = None
         self.industry_aggregator = None
@@ -572,11 +572,11 @@ class MenuManager:
         self._session_processed = []
     
     def clear_screen(self):
-        """Curăță ecranul."""
+        """Clear the screen."""
         os.system('cls' if os.name == 'nt' else 'clear')
     
     def get_statistics(self, force_refresh: bool = False) -> Dict:
-        """Obține statistici despre starea curentă, inclusiv text_status."""
+        """Get statistics despre starea curentă, inclusiv text_status."""
         if self._stats_cache and not force_refresh:
             return self._stats_cache
         
@@ -656,7 +656,7 @@ class MenuManager:
                     pass
                 
             except Exception as e:
-                logger.warning(f"Eroare la obținerea statisticilor: {e}")
+                logger.warning(f"Error la getsrea statistics: {e}")
         
         stats['new'] = stats['total_pdfs'] - stats['processed'] - stats['chinese']
         if stats['new'] < 0:
@@ -666,7 +666,7 @@ class MenuManager:
         return stats
     
     def display_header(self):
-        """Afișează header-ul aplicației."""
+        """Display header-ul aplicației."""
         stats = self.get_statistics()
         
         print("\n╔═══════════════════════════════════════════════════════════════════════════════╗")
@@ -675,20 +675,20 @@ class MenuManager:
         print("║        13 categorii AI | 80+ patterns | GenAI 2025 | Threshold 0.60          ║")
         print("╚═══════════════════════════════════════════════════════════════════════════════╝")
         print()
-        print(f"📊 STATUS: {stats['total_pdfs']} total | {stats['processed']} procesate | "
-              f"{stats['new']} noi | {stats['chinese']} CN (ignorate)")
+        print(f"📊 STATUS: {stats['total_pdfs']} total | {stats['processed']} processed | "
+              f"{stats['new']} noi | {stats['chinese']} CN (ignored)")
         if stats['reprocessed_docs'] > 0:
-            print(f"   🔄 {stats['reprocessed_docs']} documente re-analizate")
+            print(f"   🔄 {stats['reprocessed_docs']} documents re-analyzed")
         if stats['docs_with_text_issues'] > 0:
-            print(f"   ⚠️  {stats['docs_with_text_issues']} documente cu probleme de text (opțiunea 1.6)")
+            print(f"   ⚠️  {stats['docs_with_text_issues']} documents cu probleme de text (opțiunea 1.6)")
         if stats['total_refs_raw'] > 0:
             print(f"🔍 REFS: {stats['total_refs_raw']:,} unice | {stats['total_occurrences']:,} total apariții | "
                   f"{stats['total_refs_dedup']:,} deduplicate | {stats['companies_with_index']} companii cu index")
     
     def display_file_format_info(self):
-        """Afișează informații despre formatul fișierelor."""
+        """Display informații despre formatul fișierelor."""
         print("\n┌─────────────────────────────────────────────────────────────────────────────────┐")
-        print("│ 📄 FORMAT FIȘIERE PDF ACCEPTAT:                                               │")
+        print("│ 📄 FORMAT FILEE PDF ACCEPTAT:                                               │")
         print("├─────────────────────────────────────────────────────────────────────────────────┤")
         print("│  Format: \"POZIȚIE. Nume Companie - AN - tip document.pdf\"                     │")
         print("│                                                                               │")
@@ -697,57 +697,57 @@ class MenuManager:
         print("│    ✓ 1. Walmart - 2023 - sustainability report.pdf                           │")
         print("│    ✓ 150. Microsoft - 2025 - proxy.pdf                                       │")
         print("│                                                                               │")
-        print("│  Tipuri document: annual report, sustainability, proxy, 10-K, ESG            │")
-        print("│  Documente CN (chinezești) sunt ignorate automat                             │")
-        print("│  Ani suportați: 2020-2025                                                    │")
+        print("│  Document types: annual report, sustainability, proxy, 10-K, ESG            │")
+        print("│  Documente CN (chinezești) sunt ignored automat                             │")
+        print("│  Supported years: 2020-2025                                                    │")
         print("└─────────────────────────────────────────────────────────────────────────────────┘")
     
     def display_main_menu(self):
-        """Afișează meniul principal."""
+        """Display the main menu."""
         self.display_header()
         self.display_file_format_info()
         
         stats = self.get_statistics()
         
-        # Calculează documente cu probleme pentru afișare
+        # Calculează documents cu probleme tofișare
         docs_with_issues = stats.get('docs_with_text_issues', 0)
         
         print("\n═══════════════════════════════════════════════════════════════════════════════")
         print("📥 1. EXTRAGERE DATE (Document Processing)")
         print("═══════════════════════════════════════════════════════════════════════════════")
-        print(f"   1.1  TOATE documentele (noi + re-analiză) [{stats['total_pdfs'] - stats['chinese']} docs]")
-        print(f"   1.2  BATCH după poziții (noi + re-analiză în range)")
-        print(f"   1.3  Doar documente NOI - toate [{stats['new']} disponibile]")
-        print(f"   1.4  Doar documente NOI - batch de N")
-        print(f"   1.5  Reverificare documente FĂRĂ referințe AI")
+        print(f"   1.1  ALL documentsle (noi + re-analysis) [{stats['total_pdfs'] - stats['chinese']} docs]")
+        print(f"   1.2  BATCH după positions (noi + re-analysis în range)")
+        print(f"   1.3  Only documents NOI - toate [{stats['new']} disponibile]")
+        print(f"   1.4  Only documents NOI - batch de N")
+        print(f"   1.5  Reverificare documents WITHOUT references AI")
         if docs_with_issues > 0:
-            print(f"   1.6  Re-procesare documente cu TEXT CORUPT (OCR) [{docs_with_issues} docs] ⚠️")
+            print(f"   1.6  Re-process documents cu TEXT CORUPT (OCR) [{docs_with_issues} docs] ⚠️")
         else:
-            print(f"   1.6  Re-procesare documente cu TEXT CORUPT (OCR)")
+            print(f"   1.6  Re-process documents cu TEXT CORUPT (OCR)")
 
         print("\n═══════════════════════════════════════════════════════════════════════════════")
-        print("📊 2. ANALIZĂ & DEDUPLICARE")
+        print("📊 2. ANALYSIS & DEDUPLICARE")
         print("═══════════════════════════════════════════════════════════════════════════════")
-        print("   2.1  Analiză BATCH (poziții specifice)")
-        print("   2.2  Analiză TOATE companiile")
+        print("   2.1  Analiză BATCH (positions specifice)")
+        print("   2.2  Analiză ALL companiile")
         print("   2.3  Analiză doar cele NOI (din această sesiune)")
         
         print("\n═══════════════════════════════════════════════════════════════════════════════")
         print("📈 3. CALCUL AI ADOPTION INDEX (7 dimensiuni)")
         print("═══════════════════════════════════════════════════════════════════════════════")
-        print("   3.1  Calcul BATCH (poziții specifice)")
-        print("   3.2  Calcul TOATE companiile")
+        print("   3.1  Calcul BATCH (positions specifice)")
+        print("   3.2  Calcul ALL companiile")
         print("   3.3  Calcul doar cele NOI")
         
         print("\n═══════════════════════════════════════════════════════════════════════════════")
         print("📋 4. RAPOARTE")
         print("═══════════════════════════════════════════════════════════════════════════════")
-        print("   4.1  Export referințe RAW (ai_references_v6.xlsx)")
-        print("   4.2  Export referințe DEDUPLICATE")
+        print("   4.1  Export references RAW (ai_references_v6.xlsx)")
+        print("   4.2  Export references DEDUPLICATE")
         print("   4.3  Export AI INDEX companii (ai_adoption_index_v6.xlsx)")
         print("   4.4  Export JSON complet (results_v6.json)")
         print("   4.5  Raport TEXT sumar")
-        print("   4.6  TOATE rapoartele")
+        print("   4.6  ALL rapoartele")
         
         print("\n═══════════════════════════════════════════════════════════════════════════════")
         print("📊 5. GRAFICE (Plotly Interactive)")
@@ -757,55 +757,55 @@ class MenuManager:
         print("   5.3  Radar dimensiuni top 10 companii")
         print("   5.4  Heatmap companii x ani")
         print("   5.5  Distribuție categorii AI (pie chart)")
-        print("   5.6  TOATE graficele disponibile")
-        print("   5.7  Grafice INDUSTRIE")
-        print("   5.8  Grafice SECTOR")
-        print("   5.9  Grafice COUNTRY (Țară)")
+        print("   5.6  ALL graficele disponibile")
+        print("   5.7  Charts INDUSTRIE")
+        print("   5.8  Charts SECTOR")
+        print("   5.9  Charts COUNTRY (Country)")
         
         print("\n═══════════════════════════════════════════════════════════════════════════════")
-        print("🔧 6. UTILITĂȚI")
+        print("🔧 6. UTILITIES")
         print("═══════════════════════════════════════════════════════════════════════════════")
         print("   6.1  Statistici și sumar")
         print("   6.2  Verificare integritate DB")
-        print("   6.3  Configurare căi și setări")
+        print("   6.3  Configuration căi și setări")
         print("   6.4  Import mapping industrii (CSV)")
         print("   6.5  Info categorii AI v6.0")
-        print("   6.6  Matrice acoperire documente")
+        print("   6.6  Matrice acoperire documents")
         
         print("\n═══════════════════════════════════════════════════════════════════════════════")
         print("🚀 7. UPDATE COMPLET (Pipeline Automat)")
         print("═══════════════════════════════════════════════════════════════════════════════")
-        print("   Procesează automat documentele NOI și generează TOATE output-urile")
+        print("   Process automat documentsle NOI și generează ALL output-urile")
         
         print("\n═══════════════════════════════════════════════════════════════════════════════")
-        print("   0.  IEȘIRE")
+        print("   0.  EXIT")
         print("═══════════════════════════════════════════════════════════════════════════════")
     
     def get_position_range(self) -> Tuple[int, int]:
-        """Solicită intervalul de poziții de la utilizator."""
-        print("\nIntrodu intervalul de poziții Fortune 500:")
+        """Solicită intervalul de positions de la utilizator."""
+        print("\nEnter the Fortune 500 position range:")
         while True:
             try:
-                start = input("  Poziție START (1-500) [1]: ").strip()
+                start = input("  START position (1-500) [1]: ").strip()
                 start = int(start) if start else 1
-                end = input("  Poziție END (1-500) [500]: ").strip()
+                end = input("  END position (1-500) [500]: ").strip()
                 end = int(end) if end else 500
                 if 1 <= start <= 500 and 1 <= end <= 500 and start <= end:
                     return (start, end)
-                print("  ✗ Poziții invalide. Reintrodu.")
+                print("  ✗ Invalid positions. Enter again.")
             except ValueError:
-                print("  ✗ Introdu numere valide.")
+                print("  ✗ Enter valid numbers.")
     
     def get_pdfs_by_position_range(self, start: int, end: int, 
                                    skip_processed: bool = False,
                                    skip_chinese: bool = True) -> List[str]:
-        """Obține PDF-urile din intervalul de poziții specificat."""
+        """Get PDF-urile din intervalul de positions specificat."""
         folder_path = Path(self.config.input_folder)
         all_pdfs = list(folder_path.glob("*.pdf"))
         filtered = []
         
         for pdf in all_pdfs:
-            # Skip documente chinezești
+            # Skip documents chinezești
             if skip_chinese and MetadataExtractor.is_chinese_document(pdf.stem):
                 continue
             
@@ -816,7 +816,7 @@ class MenuManager:
                 if start <= position <= end:
                     filtered.append(pdf)
         
-        # Skip documente deja procesate dacă e cerut
+        # Skip documents deja processed dacă e cerut
         if skip_processed and self.db_manager:
             processed_sources = self.db_manager.get_processed_documents()
             filtered = [pdf for pdf in filtered if pdf.name not in processed_sources]
@@ -825,19 +825,19 @@ class MenuManager:
         return [str(pdf) for pdf in filtered]
     
     def get_all_pdfs(self, skip_processed: bool = False, skip_chinese: bool = True) -> List[str]:
-        """Obține toate PDF-urile din folder."""
+        """Get toate PDF-urile din folder."""
         folder_path = Path(self.config.input_folder)
         if not folder_path.exists():
             return []
         
         all_pdfs = list(folder_path.glob("*.pdf"))
         
-        # Skip documente chinezești
+        # Skip documents chinezești
         if skip_chinese:
             all_pdfs = [pdf for pdf in all_pdfs 
                        if not MetadataExtractor.is_chinese_document(pdf.stem)]
         
-        # Skip documente deja procesate dacă e cerut
+        # Skip documents deja processed dacă e cerut
         if skip_processed and self.db_manager:
             processed_sources = self.db_manager.get_processed_documents()
             all_pdfs = [pdf for pdf in all_pdfs if pdf.name not in processed_sources]
@@ -850,27 +850,27 @@ class MenuManager:
         if self.db_manager is None:
             print(f"\n⏳ Inițializare componente v{self.VERSION}...")
             
-            # Încarcă sau creează configurația
+            # Load sau creează configurația
             saved_config = load_saved_config()
             if saved_config:
                 self.config = AnalyzerConfig.from_dict(saved_config)
             else:
                 self.config = AnalyzerConfig.from_interactive()
             
-            # Inițializează Database Manager extins
+            # Inițializează Datebase Manager extins
             db_path = str(Path(self.config.output_folder) / self.config.database_name)
-            self.db_manager = ExtendedDatabaseManager(db_path)
+            self.db_manager = ExtendedDatebaseManager(db_path)
             self.db_manager.create_tables()
             
             # Inițializează celelalte componente
             self.processor = DocumentProcessor(self.config)
             self.deduplicator = SemanticDeduplicator(self.config)
-            self.index_calculator = AIAdoptionIndexCalculatorV6(self.config)
+            self.index_calculationator = AIAdoptionIndexCalculatorV6(self.config)
             self.excel_exporter = ExcelExporter(self.config)
             self.viz_generator = VisualizationGenerator(self.config)
             self.group_aggregator = GroupAggregator(self.db_manager)
             
-            # Încarcă date Fortune 500
+            # Load date Fortune 500
             if self.config.fortune500_csv:
                 self.fortune500_data = load_fortune500_data(self.config.fortune500_csv)
             
@@ -892,26 +892,26 @@ class MenuManager:
     
     def _process_batch(self, pdf_files: List[str]) -> Tuple[List[DocumentResult], Dict]:
         """
-        Procesează un batch de PDF-uri.
-        Detectează automat dacă documentul e nou sau trebuie re-analizat.
-        La re-analiză: referințele existente au occurrence_count incrementat.
+        Process un batch de PDF-uri.
+        Detectează automat dacă document e nou sau trebuie re-analizat.
+        La re-analysis: referencesle existing au occurrence_count incremented.
         
         Returns:
-            Tuple[List[DocumentResult], Dict]: Rezultatele și statisticile procesării
+            Tuple[List[DocumentResult], Dict]: Rezultatele și statisticsle procesării
         """
         from tqdm import tqdm
         
         results = []
         stats = {
             'new_refs': 0,           # Referințe complet noi
-            'updated_refs': 0,       # Referințe existente cu occurrence incrementat
-            'docs_new': 0,           # Documente procesate prima dată
-            'docs_reanalyzed': 0,    # Documente re-analizate
-            'docs_no_refs': 0,       # Documente fără referințe AI
+            'updated_refs': 0,       # Referințe existing cu occurrence incremented
+            'docs_new': 0,           # Documente processed prima dată
+            'docs_reanalyzed': 0,    # Documente re-analyzed
+            'docs_no_refs': 0,       # Documente without references AI
             'errors': 0              # Erori de procesare
         }
         
-        # Obține lista documentelor deja procesate
+        # Get lista documentslor deja processed
         processed_sources = self.db_manager.get_processed_documents()
         
         for pdf_path in tqdm(pdf_files, desc="Processing PDFs"):
@@ -919,17 +919,17 @@ class MenuManager:
             is_reanalysis = filename in processed_sources
             
             try:
-                # Obține info companie din Fortune 500
+                # Get info companie din Fortune 500
                 company_info = match_company(pdf_path, self.fortune500_data)
                 
-                # Procesează PDF-ul (acum returnează și text_status)
+                # Process PDF-ul (acum returnează și text_status)
                 result, text_status = self.processor.process_pdf(pdf_path, company_info)
                 
                 if result:
                     refs_new = 0
                     refs_updated = 0
                     
-                    # Procesează fiecare referință găsită
+                    # Process fiecare referință found
                     for ref in result.references:
                         try:
                             is_new, was_updated = self.db_manager.insert_or_update_reference(ref)
@@ -938,7 +938,7 @@ class MenuManager:
                             elif was_updated:
                                 refs_updated += 1
                         except Exception as ref_error:
-                            logger.warning(f"Eroare la inserare referință: {ref_error}")
+                            logger.warning(f"Error la inserare referință: {ref_error}")
                             # Fallback: încearcă update direct
                             try:
                                 cursor = self.db_manager.conn.cursor()
@@ -953,7 +953,7 @@ class MenuManager:
                                     refs_updated += 1
                                     self.db_manager.conn.commit()
                                 else:
-                                    # Dacă nu există, inserează nou
+                                    # Dacă does not exist, inserează nou
                                     cursor.execute("""
                                         INSERT OR IGNORE INTO ai_references_raw 
                                         (company, year, position, industry, sector, country, doc_type, page, 
@@ -973,10 +973,10 @@ class MenuManager:
                                         refs_new += 1
                                     self.db_manager.conn.commit()
                             except Exception as fallback_error:
-                                logger.error(f"Eroare fallback: {fallback_error}")
+                                logger.error(f"Error fallback: {fallback_error}")
                                 stats['errors'] += 1
                     
-                    # IMPORTANT: Marchează documentul ca procesat ÎNTOTDEAUNA
+                    # IMPORTANT: Marks document ca procesat ÎNTOTDEAUNA
                     try:
                         self.db_manager.mark_document_processed(
                             result, len(result.references), 
@@ -984,9 +984,9 @@ class MenuManager:
                         )
                         logger.debug(f"✓ Marcat ca procesat: {filename}")
                     except Exception as doc_error:
-                        logger.error(f"EROARE la marcarea documentului {filename}: {doc_error}")
+                        logger.error(f"ERROR la marcarea documentui {filename}: {doc_error}")
                     
-                    # Actualizează statisticile
+                    # Actualizează statisticsle
                     stats['new_refs'] += refs_new
                     stats['updated_refs'] += refs_updated
                     
@@ -1001,15 +1001,15 @@ class MenuManager:
                     results.append(result)
                     
                     # Log pentru fiecare document procesat
-                    status = "🔄 RE-ANALIZĂ" if is_reanalysis else "🆕 NOU"
+                    status = "🔄 RE-ANALYSIS" if is_reanalysis else "🆕 NOU"
                     logger.info(f"  {status} {result.company} ({result.year}): {refs_new} noi, {refs_updated} actualizate")
                 
                 else:
-                    # result e None - documentul nu a putut fi procesat
-                    # DAR tot trebuie marcat pentru a nu fi încercat din nou
-                    logger.warning(f"⚠ Document fără rezultat (text insuficient?): {filename}")
+                    # result e None - document nu a putut fi procesat
+                    # DAR tot trebuie marcat to nu fi încercat din nou
+                    logger.warning(f"⚠ Document without results (text insuficient?): {filename}")
                     
-                    # Creează un DocumentResult minimal pentru marcare
+                    # Create un DocumentResult minimal pentru marcare
                     try:
                         from ai_analyzer_v6_1_module2 import FilenameParser
                         parser = FilenameParser()
@@ -1031,7 +1031,7 @@ class MenuManager:
                             minimal_result, 0, 
                             text_status=text_status if text_status else 'empty'
                         )
-                        logger.info(f"  ⚠ Marcat ca procesat (fără conținut): {filename}")
+                        logger.info(f"  ⚠ Marcat ca procesat (without conținut): {filename}")
                         stats['docs_no_refs'] += 1
                         
                         if is_reanalysis:
@@ -1040,14 +1040,14 @@ class MenuManager:
                             stats['docs_new'] += 1
                             
                     except Exception as mark_error:
-                        logger.error(f"Nu s-a putut marca documentul {filename}: {mark_error}")
+                        logger.error(f"Nu s-a putut marca document {filename}: {mark_error}")
                         stats['errors'] += 1
                         
             except Exception as e:
-                logger.error(f"Eroare procesare {pdf_path}: {e}")
+                logger.error(f"Processing error {pdf_path}: {e}")
                 stats['errors'] += 1
                 
-                # Încearcă să marcheze documentul chiar și cu eroare
+                # Încearcă să marcheze document chiar și cu eroare
                 try:
                     cursor = self.db_manager.conn.cursor()
                     cursor.execute("""
@@ -1071,7 +1071,7 @@ class MenuManager:
         if stats['errors'] > 0:
             print(f"\n⚠️  {stats['errors']} erori în timpul procesării")
         if stats['docs_no_refs'] > 0:
-            print(f"📄 {stats['docs_no_refs']} documente fără referințe AI")
+            print(f"📄 {stats['docs_no_refs']} documents without references AI")
         
         return results, stats
     
@@ -1081,79 +1081,79 @@ class MenuManager:
     
     def handle_option_1_1(self):
         """
-        1.1 - Procesează TOATE documentele (noi + re-analiză existente).
+        1.1 - Process ALL documentsle (noi + re-analysis existing).
         
         Această opțiune procesează toate PDF-urile din folder:
         - Documentele noi sunt analizate pentru prima dată
-        - Documentele deja procesate sunt RE-ANALIZATE (occurrence_count++)
+        - Documentele deja processed sunt RE-ANALIZATE (occurrence_count++)
         """
         self.initialize_components()
         
-        # Obține TOATE documentele (NU skip processed)
+        # Get ALL documentsle (NU skip processed)
         pdf_files = self.get_all_pdfs(skip_processed=False, skip_chinese=True)
         
         if not pdf_files:
-            print("\n✓ Nu există documente de procesat în folder.")
+            print("\n✓ Nu exists documents de procesat în folder.")
             return
         
-        # Calculează statistici pentru afișare
+        # Calculează statistics tofișare
         processed_sources = self.db_manager.get_processed_documents()
         new_count = sum(1 for pdf in pdf_files if Path(pdf).name not in processed_sources)
         reanalysis_count = len(pdf_files) - new_count
         
         print(f"\n{'═'*70}")
-        print(f"📄 PROCESARE TOATE DOCUMENTELE")
+        print(f"📄 PROCESARE ALL DOCUMENTELE")
         print(f"{'═'*70}")
-        print(f"   Total documente: {len(pdf_files)}")
-        print(f"   🆕 {new_count} documente NOI (prima analiză)")
-        print(f"   🔄 {reanalysis_count} documente pentru RE-ANALIZĂ")
-        print(f"\n   ℹ️  La re-analiză:")
-        print(f"      • Referințele existente vor avea occurrence_count incrementat")
+        print(f"   Total documents: {len(pdf_files)}")
+        print(f"   🆕 {new_count} documents NOI (prima analiză)")
+        print(f"   🔄 {reanalysis_count} documents pentru RE-ANALYSIS")
+        print(f"\n   ℹ️  La re-analysis:")
+        print(f"      • Referințele existing vor avea occurrence_count incremented")
         print(f"      • Referințele noi descoperite vor fi adăugate")
         
         proceed = input("\nContinuăm? (da/nu) [da]: ").strip().lower()
         if proceed not in ['', 'da', 'd', 'yes', 'y']:
-            print("Procesare anulată.")
+            print("Processing anulată.")
             return
         
-        # Procesează toate documentele
+        # Process toate documentsle
         results, stats = self._process_batch(pdf_files)
         self._session_processed = [(r.company, r.year) for r in results]
         
-        # Afișează rezultatele
+        # Display resultele
         print(f"\n{'═'*70}")
         print(f"✓ PROCESARE COMPLETĂ!")
         print(f"{'═'*70}")
-        print(f"   📄 Documente procesate:")
-        print(f"      • {stats['docs_new']} documente NOI")
-        print(f"      • {stats['docs_reanalyzed']} documente RE-ANALIZATE")
+        print(f"   📄 Documente processed:")
+        print(f"      • {stats['docs_new']} documents NOI")
+        print(f"      • {stats['docs_reanalyzed']} documents RE-ANALIZATE")
         print(f"   📊 Referințe:")
-        print(f"      • {stats['new_refs']} referințe NOI găsite")
-        print(f"      • {stats['updated_refs']} referințe EXISTENTE (occurrence++)")
+        print(f"      • {stats['new_refs']} references NOI found")
+        print(f"      • {stats['updated_refs']} references EXISTENTE (occurrence++)")
         
         self._stats_cache = None
     
     def handle_option_1_2(self):
         """
-        1.2 - Procesează BATCH după poziții (noi + re-analiză în range).
+        1.2 - Process BATCH după positions (noi + re-analysis în range).
         
-        Procesează documentele din intervalul de poziții specificat:
+        Process documentsle din intervalul de positions specificat:
         - Documentele noi sunt analizate pentru prima dată
-        - Documentele deja procesate sunt RE-ANALIZATE
+        - Documentele deja processed sunt RE-ANALIZATE
         """
         self.initialize_components()
         
-        # Solicită intervalul de poziții
+        # Solicită intervalul de positions
         start, end = self.get_position_range()
         
-        # Obține documentele din range (NU skip processed)
+        # Get documentsle din range (NU skip processed)
         pdf_files = self.get_pdfs_by_position_range(start, end, skip_processed=False)
         
         if not pdf_files:
-            print(f"\n✓ Nu există documente în intervalul {start}-{end}.")
+            print(f"\n✓ Nu exists documents în intervalul {start}-{end}.")
             return
         
-        # Calculează statistici
+        # Calculează statistics
         processed_sources = self.db_manager.get_processed_documents()
         new_count = sum(1 for pdf in pdf_files if Path(pdf).name not in processed_sources)
         reanalysis_count = len(pdf_files) - new_count
@@ -1161,20 +1161,20 @@ class MenuManager:
         print(f"\n{'═'*70}")
         print(f"📄 PROCESARE BATCH POZIȚII {start}-{end}")
         print(f"{'═'*70}")
-        print(f"   Total documente în range: {len(pdf_files)}")
-        print(f"   🆕 {new_count} documente NOI")
-        print(f"   🔄 {reanalysis_count} documente pentru RE-ANALIZĂ")
+        print(f"   Total documents în range: {len(pdf_files)}")
+        print(f"   🆕 {new_count} documents NOI")
+        print(f"   🔄 {reanalysis_count} documents pentru RE-ANALYSIS")
         
         proceed = input("\nContinuăm? (da/nu) [da]: ").strip().lower()
         if proceed not in ['', 'da', 'd', 'yes', 'y']:
-            print("Procesare anulată.")
+            print("Processing anulată.")
             return
         
-        # Procesează batch-ul
+        # Process batch-ul
         results, stats = self._process_batch(pdf_files)
         self._session_processed = [(r.company, r.year) for r in results]
         
-        # Afișează rezultatele
+        # Display resultele
         print(f"\n{'═'*70}")
         print(f"✓ PROCESARE BATCH COMPLETĂ!")
         print(f"{'═'*70}")
@@ -1185,144 +1185,144 @@ class MenuManager:
     
     def handle_option_1_3(self):
         """
-        1.3 - Procesează doar documente NOI (toate neprocesate).
+        1.3 - Process doar documents NOI (toate neprocessed).
         
-        Această opțiune procesează DOAR documentele care nu au fost 
-        niciodată analizate. Nu face re-analiză.
+        Această opțiune procesează DOAR documentsle care nu au fost 
+        niciodată analizate. Nu face re-analysis.
         """
         self.initialize_components()
         
-        # Obține DOAR documentele neprocesate
+        # Get DOAR documentsle neprocessed
         pdf_files = self.get_all_pdfs(skip_processed=True, skip_chinese=True)
         
         if not pdf_files:
             print(f"\n{'═'*70}")
-            print(f"✓ Nu există documente NOI de procesat.")
+            print(f"✓ Nu exists documents NOI de procesat.")
             print(f"{'═'*70}")
-            print(f"   Toate documentele au fost deja analizate.")
-            print(f"   💡 Folosește opțiunea 1.1 sau 1.2 pentru re-analiză.")
+            print(f"   Toate documentsle au fost deja analizate.")
+            print(f"   💡 Folosește opțiunea 1.1 sau 1.2 pentru re-analysis.")
             return
         
         print(f"\n{'═'*70}")
         print(f"🆕 PROCESARE DOCUMENTE NOI")
         print(f"{'═'*70}")
-        print(f"   {len(pdf_files)} documente NOI de procesat")
+        print(f"   {len(pdf_files)} documents NOI de procesat")
         print(f"   Acestea nu au fost analizate până acum.")
         
-        # Afișează primele documente
-        print(f"\n   Primele documente:")
+        # Display primele documents
+        print(f"\n   Primele documents:")
         for i, pdf in enumerate(pdf_files[:5], 1):
             print(f"      {i}. {Path(pdf).name}")
         if len(pdf_files) > 5:
-            print(f"      ... și încă {len(pdf_files) - 5} documente")
+            print(f"      ... și încă {len(pdf_files) - 5} documents")
         
         proceed = input("\nContinuăm? (da/nu) [da]: ").strip().lower()
         if proceed not in ['', 'da', 'd', 'yes', 'y']:
-            print("Procesare anulată.")
+            print("Processing anulată.")
             return
         
-        # Procesează documentele noi
+        # Process documentsle noi
         results, stats = self._process_batch(pdf_files)
         self._session_processed = [(r.company, r.year) for r in results]
         
-        # Afișează rezultatele
+        # Display resultele
         print(f"\n{'═'*70}")
         print(f"✓ PROCESARE DOCUMENTE NOI COMPLETĂ!")
         print(f"{'═'*70}")
-        print(f"   📄 {len(results)} documente procesate")
-        print(f"   📊 {stats['new_refs']} referințe găsite")
+        print(f"   📄 {len(results)} documents processed")
+        print(f"   📊 {stats['new_refs']} references found")
         
         self._stats_cache = None
     
     def handle_option_1_4(self):
         """
-        1.4 - Procesează doar documente NOI în batch de N.
+        1.4 - Process doar documents NOI în batch de N.
         
-        Procesează primele N documente care nu au fost niciodată analizate.
+        Process primele N documents care nu au fost niciodată analizate.
         Util pentru procesare incrementală.
         """
         self.initialize_components()
         
-        # Obține DOAR documentele neprocesate
+        # Get DOAR documentsle neprocessed
         new_pdfs = self.get_all_pdfs(skip_processed=True, skip_chinese=True)
         
         if not new_pdfs:
             print(f"\n{'═'*70}")
-            print(f"✓ Nu există documente NOI de procesat.")
+            print(f"✓ Nu exists documents NOI de procesat.")
             print(f"{'═'*70}")
-            print(f"   Toate documentele au fost deja analizate.")
-            print(f"   💡 Folosește opțiunea 1.1 sau 1.2 pentru re-analiză.")
+            print(f"   Toate documentsle au fost deja analizate.")
+            print(f"   💡 Folosește opțiunea 1.1 sau 1.2 pentru re-analysis.")
             return
         
         print(f"\n{'═'*70}")
         print(f"🆕 PROCESARE BATCH DOCUMENTE NOI")
         print(f"{'═'*70}")
-        print(f"   {len(new_pdfs)} documente NOI disponibile")
+        print(f"   {len(new_pdfs)} documents NOI disponibile")
         
-        # Solicită numărul de documente
+        # Solicită numărul de documents
         while True:
             try:
-                n_input = input(f"\n   Câte documente să procesez? (1-{len(new_pdfs)}) [10]: ").strip()
+                n_input = input(f"\n   Câte documents să procesez? (1-{len(new_pdfs)}) [10]: ").strip()
                 n = int(n_input) if n_input else 10
                 if 1 <= n <= len(new_pdfs):
                     break
-                print(f"   ✗ Introdu un număr între 1 și {len(new_pdfs)}")
+                print(f"   ✗ Enter un număr între 1 și {len(new_pdfs)}")
             except ValueError:
-                print("   ✗ Introdu un număr valid.")
+                print("   ✗ Enter un număr valid.")
         
-        # Selectează primele N documente
+        # Selectează primele N documents
         batch_files = new_pdfs[:n]
         
-        print(f"\n   Se vor procesa {n} documente NOI:")
+        print(f"\n   Se vor procesa {n} documents NOI:")
         for i, pdf in enumerate(batch_files[:5], 1):
             print(f"      {i}. 🆕 {Path(pdf).name}")
         if n > 5:
-            print(f"      ... și încă {n - 5} documente")
+            print(f"      ... și încă {n - 5} documents")
         
         proceed = input("\nContinuăm? (da/nu) [da]: ").strip().lower()
         if proceed not in ['', 'da', 'd', 'yes', 'y']:
-            print("Procesare anulată.")
+            print("Processing anulată.")
             return
         
-        # Procesează batch-ul
+        # Process batch-ul
         results, stats = self._process_batch(batch_files)
         self._session_processed = [(r.company, r.year) for r in results]
         
         # Calculează câte mai rămân
         remaining = len(new_pdfs) - n
         
-        # Afișează rezultatele
+        # Display resultele
         print(f"\n{'═'*70}")
         print(f"✓ PROCESARE BATCH COMPLETĂ!")
         print(f"{'═'*70}")
-        print(f"   📄 {len(results)} documente NOI procesate")
-        print(f"   📊 {stats['new_refs']} referințe găsite")
+        print(f"   📄 {len(results)} documents NOI processed")
+        print(f"   📊 {stats['new_refs']} references found")
         if remaining > 0:
-            print(f"   📌 Rămân încă {remaining} documente NOI de procesat")
+            print(f"   📌 Rămân încă {remaining} documents NOI de procesat")
         else:
-            print(f"   ✓ Toate documentele NOI au fost procesate!")
+            print(f"   ✓ Toate documentsle NOI au fost processed!")
         
         self._stats_cache = None
     
     def handle_option_1_5(self):
         """
-        1.5 - Reverificare documente FĂRĂ referințe AI.
+        1.5 - Reverificare documents WITHOUT references AI.
         
-        Procesează din nou documentele care au fost analizate dar nu au găsit
+        Process din nou documentsle care au fost analizate dar nu au found
         nicio referință AI (refs_found = 0). Util pentru:
         - Verificare cu setări/threshold diferite
         - Re-analiză după actualizarea patterns
         """
         self.initialize_components()
         
-        # Găsește documentele fără referințe
+        # Găsește documentsle without references
         cursor = self.db_manager.conn.cursor()
         cursor.execute("SELECT source FROM processed_documents WHERE refs_found = 0")
         no_refs_docs = [row[0] for row in cursor.fetchall()]
         
         if not no_refs_docs:
             print(f"\n{'═'*70}")
-            print(f"✓ Nu există documente fără referințe AI.")
+            print(f"✓ Nu exists documents without references AI.")
             print(f"{'═'*70}")
             return
         
@@ -1339,66 +1339,66 @@ class MenuManager:
                 missing.append(source)
         
         if missing:
-            print(f"\n⚠ {len(missing)} fișiere nu mai există în folder")
+            print(f"\n⚠ {len(missing)} fișiere nu mai exists în folder")
         
         if not pdf_files:
-            print(f"\n✓ Nu există fișiere de reverificat.")
+            print(f"\n✓ Nu exists fișiere de reverificat.")
             return
         
         print(f"\n{'═'*70}")
-        print(f"🔄 REVERIFICARE DOCUMENTE FĂRĂ REFERINȚE AI")
+        print(f"🔄 REVERIFICARE DOCUMENTE WITHOUT REFERINȚE AI")
         print(f"{'═'*70}")
-        print(f"   {len(pdf_files)} documente de reverificat")
-        print(f"   Acestea au fost procesate anterior dar nu au găsit referințe AI.")
+        print(f"   {len(pdf_files)} documents de reverificat")
+        print(f"   Acestea au fost processed anterior dar nu au found references AI.")
         print(f"\n   La reverificare:")
-        print(f"      • Se vor căuta din nou referințe AI")
+        print(f"      • Se vor căuta din nou references AI")
         print(f"      • Dacă se găsesc, vor fi adăugate în baza de date")
-        print(f"      • Documentul va fi actualizat cu numărul de referințe găsite")
+        print(f"      • Documentul va fi actualizat cu numărul de references found")
         
-        # Afișează primele documente
-        print(f"\n   Primele documente:")
+        # Display primele documents
+        print(f"\n   Primele documents:")
         for i, pdf in enumerate(pdf_files[:5], 1):
             print(f"      {i}. {Path(pdf).name}")
         if len(pdf_files) > 5:
-            print(f"      ... și încă {len(pdf_files) - 5} documente")
+            print(f"      ... și încă {len(pdf_files) - 5} documents")
         
         proceed = input("\nContinuăm? (da/nu) [da]: ").strip().lower()
         if proceed not in ['', 'da', 'd', 'yes', 'y']:
             print("Reverificare anulată.")
             return
         
-        # Procesează documentele
+        # Process documentsle
         results, stats = self._process_batch(pdf_files)
         self._session_processed = [(r.company, r.year) for r in results]
         
-        # Afișează rezultatele
+        # Display resultele
         print(f"\n{'═'*70}")
         print(f"✓ REVERIFICARE COMPLETĂ!")
         print(f"{'═'*70}")
-        print(f"   📄 {len(results)} documente reverificate")
-        print(f"   📊 {stats['new_refs']} referințe NOI găsite")
-        print(f"   🔍 {stats['updated_refs']} referințe actualizate")
+        print(f"   📄 {len(results)} documents reverificate")
+        print(f"   📊 {stats['new_refs']} references NOI found")
+        print(f"   🔍 {stats['updated_refs']} references actualizate")
         
-        # Câte încă nu au referințe
+        # Câte încă nu au references
         cursor.execute("SELECT COUNT(*) FROM processed_documents WHERE refs_found = 0")
         still_no_refs = cursor.fetchone()[0] or 0
         if still_no_refs > 0:
-            print(f"   🔭 {still_no_refs} documente încă fără referințe AI")
+            print(f"   🔭 {still_no_refs} documents încă without references AI")
         
         self._stats_cache = None
     
     def handle_option_1_6(self):
         """
-        1.6 - Re-procesare documente cu text corupt (necesită OCR).
+        1.6 - re-analyze documents cu text corupt (necesită OCR).
         
-        Procesează din nou documentele care au text_status = 'corrupted_ocr_failed' 
+        Process din nou documentsle care au text_status = 'corrupted_ocr_failed' 
         sau 'ocr_needed'. Util pentru:
         - Re-încercare OCR după instalare Tesseract
         - Verificare cu setări OCR diferite
         """
         self.initialize_components()
         
-        # Caută documente cu text corupt
+        # Caută documents cu text corupt
         cursor = self.db_manager.conn.cursor()
         cursor.execute("""
             SELECT source, text_status, company, year 
@@ -1409,15 +1409,15 @@ class MenuManager:
         
         if not corrupted_docs:
             print(f"\n{'═'*70}")
-            print(f"✓ Nu există documente cu text corupt.")
+            print(f"✓ Nu exists documents cu text corupt.")
             print(f"{'═'*70}")
-            print(f"   Toate documentele au text valid extras.")
+            print(f"   Toate documentsle au text valid extras.")
             return
         
         print(f"\n{'═'*70}")
         print(f"🔧 DOCUMENTE CU TEXT CORUPT / INCOMPLET")
         print(f"{'═'*70}")
-        print(f"   {len(corrupted_docs)} documente necesită re-procesare")
+        print(f"   {len(corrupted_docs)} documents necesită re-procesare")
         
         # Statistici per status
         status_counts = {}
@@ -1429,27 +1429,27 @@ class MenuManager:
             icon = "🔴" if status == 'corrupted_ocr_failed' else "🟡" if status == 'ocr_needed' else "⚪"
             print(f"      {icon} {status}: {count}")
         
-        # Afișează primele documente
-        print(f"\n   Primele documente:")
+        # Display primele documents
+        print(f"\n   Primele documents:")
         for i, (source, status, company, year) in enumerate(corrupted_docs[:5], 1):
             print(f"      {i}. [{status}] {company} ({year})")
         if len(corrupted_docs) > 5:
-            print(f"      ... și încă {len(corrupted_docs) - 5} documente")
+            print(f"      ... și încă {len(corrupted_docs) - 5} documents")
         
-        # Verifică dacă OCR e disponibil
+        # Checks whether OCR e disponibil
         ocr_available = self.processor.pdf_extractor.ocr_available
         if not ocr_available:
             print(f"\n   ⚠️  OCR NU este disponibil!")
             print(f"   Pentru a activa OCR, instalează:")
             print(f"      1. pip install pytesseract pillow")
             print(f"      2. Tesseract OCR: https://github.com/tesseract-ocr/tesseract")
-            print(f"\n   Poți continua fără OCR, dar rezultatele pot fi limitate.")
+            print(f"\n   Poți continua without OCR, dar resultele pot fi limitate.")
         else:
             print(f"\n   ✓ OCR disponibil (Tesseract)")
         
-        proceed = input("\nRe-procesezi documentele? (da/nu) [da]: ").strip().lower()
+        proceed = input("\nRe-procesezi documentsle? (da/nu) [da]: ").strip().lower()
         if proceed not in ['', 'da', 'd', 'yes', 'y']:
-            print("Re-procesare anulată.")
+            print("Re-processing anulată.")
             return
         
         # Construiește lista de PDF-uri
@@ -1465,33 +1465,33 @@ class MenuManager:
                 missing.append(source)
         
         if missing:
-            print(f"\n⚠️  {len(missing)} fișiere nu mai există în folder")
+            print(f"\n⚠️  {len(missing)} fișiere nu mai exists în folder")
         
         if not pdf_files:
-            print(f"\n✗ Nu există fișiere de re-procesat.")
+            print(f"\n✗ Nu exists fișiere de re-procesat.")
             return
         
-        # Re-procesează documentele
-        print(f"\n⏳ Re-procesare {len(pdf_files)} documente...")
+        # Re-procesează documentsle
+        print(f"\n⏳ Re-processing {len(pdf_files)} documents...")
         results, stats = self._process_batch(pdf_files)
         self._session_processed = [(r.company, r.year) for r in results]
         
-        # Verifică câte au fost recuperate
+        # Check câte au fost recuperate
         cursor.execute("""
             SELECT COUNT(*) FROM processed_documents 
             WHERE text_status = 'valid' AND source IN ({})
         """.format(','.join('?' * len([Path(p).name for p in pdf_files])), 
                    [Path(p).name for p in pdf_files]))
         
-        # Afișează rezultatele
+        # Display resultele
         print(f"\n{'═'*70}")
         print(f"✓ RE-PROCESARE COMPLETĂ!")
         print(f"{'═'*70}")
-        print(f"   📄 {len(results)} documente re-procesate")
-        print(f"   📊 {stats['new_refs']} referințe NOI găsite")
-        print(f"   🔄 {stats['updated_refs']} referințe actualizate")
+        print(f"   📄 {len(results)} documents re-processed")
+        print(f"   📊 {stats['new_refs']} references NOI found")
+        print(f"   🔄 {stats['updated_refs']} references actualizate")
         
-        # Verifică statusul final
+        # Check statusul final
         cursor.execute("""
             SELECT text_status, COUNT(*) FROM processed_documents 
             WHERE text_status IN ('corrupted_ocr_failed', 'ocr_needed', 'empty')
@@ -1503,16 +1503,16 @@ class MenuManager:
             for status, count in remaining:
                 print(f"      • {status}: {count}")
         else:
-            print(f"\n   ✓ Toate documentele au acum text valid!")
+            print(f"\n   ✓ Toate documentsle au acum text valid!")
         
         self._stats_cache = None
 
     # ═══════════════════════════════════════════════════════════════════════════
-    # HANDLERS PENTRU OPȚIUNILE 2.x - ANALIZĂ & DEDUPLICARE
+    # HANDLERS PENTRU OPȚIUNILE 2.x - ANALYSIS & DEDUPLICARE
     # ═══════════════════════════════════════════════════════════════════════════
     
     def handle_option_2_1(self):
-        """2.1 - Analiză și deduplicare batch după poziții."""
+        """2.1 - Analiză și deduplicare batch după positions."""
         self.initialize_components()
         start, end = self.get_position_range()
         self._run_deduplication(position_range=(start, end))
@@ -1523,7 +1523,7 @@ class MenuManager:
         self._run_deduplication(position_range=None)
     
     def handle_option_2_3(self):
-        """2.3 - Analiză doar companiile noi (din această sesiune sau fără deduplicare)."""
+        """2.3 - Analiză doar companiile noi (din această sesiune sau without deduplicare)."""
         self.initialize_components()
         cursor = self.db_manager.conn.cursor()
         
@@ -1537,8 +1537,8 @@ class MenuManager:
         new_pairs = cursor.fetchall()
         
         if not new_pairs:
-            print("\n✓ Nu există companii noi de analizat.")
-            print("   Toate referințele au fost deja deduplicate.")
+            print("\n✓ Nu exists companii noi de analizat.")
+            print("   Toate referencesle au fost deja deduplicate.")
             return
         
         print(f"\n📊 {len(new_pairs)} perechi companie-an de analizat.")
@@ -1567,7 +1567,7 @@ class MenuManager:
             pairs = [(row[0], row[1]) for row in cursor.fetchall()]
         
         if not pairs:
-            print("\n✓ Nu există date de procesat.")
+            print("\n✓ Nu exists date de procesat.")
             return
         
         print(f"\n⏳ Deduplicare pentru {len(pairs)} perechi companie-an...")
@@ -1576,7 +1576,7 @@ class MenuManager:
         total_dedup = 0
         
         for company, year in tqdm(pairs, desc="Deduplicare"):
-            # Obține referințele raw pentru această companie-an
+            # Get referencesle raw toceastă companie-an
             cursor.execute("""
                 SELECT * FROM ai_references_raw WHERE company = ? AND year = ?
             """, (company, year))
@@ -1585,7 +1585,7 @@ class MenuManager:
             if not rows:
                 continue
             
-            # Creează obiecte AIReference
+            # Create obiecte AIReference
             # Schema ai_references_raw (v6.1.2):
             # 0:id, 1:company, 2:year, 3:position, 4:industry, 5:sector, 6:country,
             # 7:doc_type, 8:page, 9:text, 10:context, 11:category, 12:sentiment,
@@ -1614,7 +1614,7 @@ class MenuManager:
             dedup_refs = self.deduplicator.deduplicate_references(refs)
             total_dedup += len(dedup_refs)
             
-            # Salvează referințele deduplicate
+            # Salvează referencesle deduplicate
             for dedup_ref in dedup_refs:
                 try:
                     cursor.execute("""
@@ -1633,19 +1633,19 @@ class MenuManager:
                         dedup_ref['avg_semantic_score'], dedup_ref['original_refs']
                     ))
                 except Exception as e:
-                    logger.error(f"Eroare salvare dedup pentru {company}: {e}")
+                    logger.error(f"Error salvare dedup pentru {company}: {e}")
         
         self.db_manager.conn.commit()
         
         # Export automat
         self._export_deduplicated_references()
         
-        # Afișează rezultatele
+        # Display resultele
         reduction = (1 - total_dedup / total_original) * 100 if total_original > 0 else 0
         print(f"\n{'═'*70}")
         print(f"✓ DEDUPLICARE COMPLETĂ!")
         print(f"{'═'*70}")
-        print(f"   📊 {total_original} referințe originale → {total_dedup} deduplicate")
+        print(f"   📊 {total_original} references originale → {total_dedup} deduplicate")
         print(f"   📉 Reducere: {reduction:.1f}%")
         
         self._stats_cache = None
@@ -1655,22 +1655,22 @@ class MenuManager:
     # ═══════════════════════════════════════════════════════════════════════════
     
     def handle_option_3_1(self):
-        """3.1 - Calcul AI Adoption Index pentru batch după poziții."""
+        """3.1 - Calcul AI Adoption Index pentru batch după positions."""
         self.initialize_components()
         start, end = self.get_position_range()
-        self._calculate_indices(position_range=(start, end))
+        self._calculationate_indices(position_range=(start, end))
     
     def handle_option_3_2(self):
         """3.2 - Calcul AI Adoption Index pentru toate companiile."""
         self.initialize_components()
-        self._calculate_indices(position_range=None)
+        self._calculationate_indices(position_range=None)
     
     def handle_option_3_3(self):
         """3.3 - Calcul index doar pentru companiile noi."""
         self.initialize_components()
         cursor = self.db_manager.conn.cursor()
         
-        # Găsește perechile care au referințe deduplicate dar nu au index calculat
+        # Găsește perechile care au references deduplicate dar nu au index calculationat
         cursor.execute("""
             SELECT DISTINCT company, year FROM ai_references_deduplicated
             WHERE (company, year) NOT IN (
@@ -1680,14 +1680,14 @@ class MenuManager:
         new_pairs = cursor.fetchall()
         
         if not new_pairs:
-            print("\n✓ Nu există companii noi pentru calcul index.")
-            print("   Toate companiile cu referințe deduplicate au deja index calculat.")
+            print("\n✓ Nu exists companii noi pentru calculation index.")
+            print("   Toate companiile cu references deduplicate au deja index calculationat.")
             return
         
-        print(f"\n📈 {len(new_pairs)} companii noi pentru calcul index.")
-        self._calculate_indices(company_year_pairs=new_pairs)
+        print(f"\n📈 {len(new_pairs)} companii noi pentru calculation index.")
+        self._calculationate_indices(company_year_pairs=new_pairs)
     
-    def _calculate_indices(self, position_range: Optional[Tuple[int, int]] = None,
+    def _calculationate_indices(self, position_range: Optional[Tuple[int, int]] = None,
                           company_year_pairs: Optional[List[Tuple]] = None):
         """
         Calculează AI Adoption Index pentru companiile specificate.
@@ -1713,7 +1713,7 @@ class MenuManager:
             pairs = [(row[0], row[1], row[2], row[3]) for row in cursor.fetchall()]
         
         if not pairs:
-            print("\n✓ Nu există date pentru calcul index.")
+            print("\n✓ Nu exists date pentru calculation index.")
             return
         
         print(f"\n⏳ Calcul index pentru {len(pairs)} companii...")
@@ -1731,7 +1731,7 @@ class MenuManager:
             else:
                 company, year, position, industry = item
             
-            # Obține referințele deduplicate
+            # Get referencesle deduplicate
             cursor.execute("""
                 SELECT * FROM ai_references_deduplicated WHERE company = ? AND year = ?
             """, (company, year))
@@ -1740,12 +1740,12 @@ class MenuManager:
             if not rows:
                 continue
             
-            # Extrage sector și country din primul row (coloanele 5 și 6 în schema nouă)
+            # Extrage sector și country din primul row (coloanele 5 și 6 în schema new)
             first_row = rows[0]
             sector = first_row[5] if len(first_row) > 5 and first_row[5] else 'Unknown'
             country = first_row[6] if len(first_row) > 6 and first_row[6] else 'Unknown'
             
-            # Creează DocumentResult pentru calculator
+            # Create DocumentResult pentru calculationator
             doc_result = DocumentResult(
                 company=company, year=year, position=position, industry=industry,
                 sector=sector,
@@ -1755,7 +1755,7 @@ class MenuManager:
                 text_length=0
             )
             
-            # Adaugă referințele
+            # Add referencesle
             for row in rows:
                 # Schema ai_references_deduplicated: id(0), company(1), year(2), position(3), 
                 # industry(4), sector(5), country(6), text(7), context(8), category(9),
@@ -1778,7 +1778,7 @@ class MenuManager:
                 doc_result.add_reference(ref)
             
             # Calculează indexul
-            adoption_index = self.index_calculator.calculate_index(doc_result)
+            adoption_index = self.index_calculationator.calculationate_index(doc_result)
             
             # Salvează în baza de date
             cursor.execute("""
@@ -1818,7 +1818,7 @@ class MenuManager:
         """Actualizează rankings în baza de date pentru fiecare an."""
         cursor = self.db_manager.conn.cursor()
         
-        # Obține anii disponibili
+        # Get anii disponibili
         cursor.execute("SELECT DISTINCT year FROM adoption_index")
         years = [row[0] for row in cursor.fetchall()]
         
@@ -1855,16 +1855,16 @@ class MenuManager:
     # ═══════════════════════════════════════════════════════════════════════════
     
     def handle_option_4_1(self):
-        """4.1 - Export referințe RAW."""
+        """4.1 - Export references RAW."""
         self.initialize_components()
         self._export_raw_references()
-        print("\n✓ Export referințe RAW complet!")
+        print("\n✓ Export references RAW complet!")
     
     def handle_option_4_2(self):
-        """4.2 - Export referințe deduplicate."""
+        """4.2 - Export references deduplicate."""
         self.initialize_components()
         self._export_deduplicated_references()
-        print("\n✓ Export referințe deduplicate complet!")
+        print("\n✓ Export references deduplicate complet!")
     
     def handle_option_4_3(self):
         """4.3 - Export AI Adoption Index."""
@@ -1885,7 +1885,7 @@ class MenuManager:
         print("\n✓ Raport TEXT generat!")
     
     def handle_option_4_6(self):
-        """4.6 - Generare TOATE rapoartele."""
+        """4.6 - Generare ALL rapoartele."""
         self.initialize_components()
         print("\n⏳ Generare toate rapoartele...")
         self._export_raw_references()
@@ -1896,13 +1896,13 @@ class MenuManager:
         print("\n✓ Toate rapoartele generate!")
     
     def _export_raw_references(self):
-        """Exportă referințele raw în Excel."""
+        """Exportă referencesle raw în Excel."""
         cursor = self.db_manager.conn.cursor()
         cursor.execute("SELECT * FROM ai_references_raw")
         rows = cursor.fetchall()
         
         if not rows:
-            print("  ⚠ Nu există referințe raw pentru export.")
+            print("  ⚠ Nu exists references raw pentru export.")
             return
         
         # Schema ai_references_raw (v6.1.1):
@@ -1944,16 +1944,16 @@ class MenuManager:
             })
         
         self.excel_exporter.export_references(refs, "ai_references_raw_v6.xlsx")
-        print(f"  ✓ Exportat {len(refs)} referințe raw")
+        print(f"  ✓ Exportat {len(refs)} references raw")
     
     def _export_deduplicated_references(self):
-        """Exportă referințele deduplicate în Excel."""
+        """Exportă referencesle deduplicate în Excel."""
         cursor = self.db_manager.conn.cursor()
         cursor.execute("SELECT * FROM ai_references_deduplicated")
         rows = cursor.fetchall()
         
         if not rows:
-            print("  ⚠ Nu există referințe deduplicate pentru export.")
+            print("  ⚠ Nu exists references deduplicate pentru export.")
             return
         
         # Schema ai_references_deduplicated (v6.0.6):
@@ -1978,14 +1978,14 @@ class MenuManager:
                 'total_occurrences': row[12] if len(row) > 12 else 0,
                 'avg_sentiment_score': row[13] if len(row) > 13 else 0,
                 'avg_semantic_score': row[14] if len(row) > 14 else 0,
-                # Placeholder pentru câmpuri care nu există în dedup (dar sunt în header Excel)
+                # Placeholder pentru câmpuri care does not exist în deduplication (dar sunt în header Excel)
                 'reference_strength': 'aggregated',
                 'confidence_score': 0.0,
                 'confidence_reasons': 'Deduplicated reference'
             })
         
         self.excel_exporter.export_references(refs, "ai_references_deduplicated_v6.xlsx")
-        print(f"  ✓ Exportat {len(refs)} referințe deduplicate")
+        print(f"  ✓ Exportat {len(refs)} references deduplicate")
     
     def _export_adoption_index(self):
         """Exportă AI Adoption Index în Excel."""
@@ -1997,7 +1997,7 @@ class MenuManager:
         rows = cursor.fetchall()
         
         if not rows:
-            print("  ⚠ Nu există indici pentru export.")
+            print("  ⚠ Nu exists indici pentru export.")
             return
         
         indices = []
@@ -2051,7 +2051,7 @@ class MenuManager:
                 'total_refs': row[14], 'categories_used': row[16]
             })
         
-        # Export industrii (dacă există)
+        # Export industrii (dacă exists)
         try:
             cursor.execute("SELECT * FROM adoption_index_industry")
             for row in cursor.fetchall():
@@ -2154,7 +2154,7 @@ class MenuManager:
     # ═══════════════════════════════════════════════════════════════════════════
     
     def _get_visualization_data(self):
-        """Obține datele necesare pentru vizualizări."""
+        """Get datele necesare pentru vizualizări."""
         cursor = self.db_manager.conn.cursor()
         
         # Indici
@@ -2195,7 +2195,7 @@ class MenuManager:
             self.viz_generator.generate_ranking_chart(indices)
             print("\n✓ Grafic ranking generat!")
         else:
-            print("\n⚠ Nu există date pentru grafic.")
+            print("\n⚠ Nu exists date pentru grafic.")
     
     def handle_option_5_2(self):
         """5.2 - Grafic evoluție top companii."""
@@ -2205,7 +2205,7 @@ class MenuManager:
             self.viz_generator.generate_timeline_chart(indices)
             print("\n✓ Grafic timeline generat!")
         else:
-            print("\n⚠ Nu există date pentru grafic.")
+            print("\n⚠ Nu exists date pentru grafic.")
     
     def handle_option_5_3(self):
         """5.3 - Grafic radar dimensiuni."""
@@ -2215,7 +2215,7 @@ class MenuManager:
             self.viz_generator.generate_radar_chart(indices)
             print("\n✓ Grafic radar generat!")
         else:
-            print("\n⚠ Nu există date pentru grafic.")
+            print("\n⚠ Nu exists date pentru grafic.")
     
     def handle_option_5_4(self):
         """5.4 - Heatmap companii x ani."""
@@ -2225,7 +2225,7 @@ class MenuManager:
             self.viz_generator.generate_heatmap(indices)
             print("\n✓ Heatmap generat!")
         else:
-            print("\n⚠ Nu există date pentru grafic.")
+            print("\n⚠ Nu exists date pentru grafic.")
     
     def handle_option_5_5(self):
         """5.5 - Distribuție categorii AI."""
@@ -2235,7 +2235,7 @@ class MenuManager:
             self.viz_generator.generate_category_distribution(refs)
             print("\n✓ Grafic categorii generat!")
         else:
-            print("\n⚠ Nu există date pentru grafic.")
+            print("\n⚠ Nu exists date pentru grafic.")
     
     def handle_option_5_6(self):
         """5.6 - Toate graficele."""
@@ -2246,46 +2246,46 @@ class MenuManager:
             self.viz_generator.generate_all_visualizations(indices, refs)
             print("\n✓ Toate graficele generate!")
         else:
-            print("\n⚠ Nu există date pentru grafice.")
+            print("\n⚠ Nu exists date pentru grafice.")
     
     def handle_option_5_7(self):
-        """5.7 - Grafice industrie."""
+        """5.7 - Charts industrie."""
         self.initialize_components()
         cursor = self.db_manager.conn.cursor()
         cursor.execute("SELECT COUNT(*) FROM adoption_index_industry")
         
         if cursor.fetchone()[0] == 0:
-            print("\n⚠ Nu există date agregate la nivel de industrie.")
+            print("\n⚠ Nu exists date agregate la nivel de industrie.")
             print("   Rulează mai întâi agregarea (opțiunea 7).")
             return
         
         indices, refs = self._get_visualization_data()
         self.viz_generator.generate_industry_charts(indices)
-        print("\n✓ Grafice industrie generate!")
+        print("\n✓ Charts industrie generate!")
     
     def handle_option_5_8(self):
-        """5.8 - Grafice sector."""
+        """5.8 - Charts sector."""
         self.initialize_components()
         indices, refs = self._get_visualization_data()
         if indices:
             self.viz_generator.generate_group_charts(indices, group_by='sector')
-            print("\n✓ Grafice sector generate!")
+            print("\n✓ Charts sector generate!")
         else:
-            print("\n⚠ Nu există date pentru grafic.")
+            print("\n⚠ Nu exists date pentru grafic.")
     
     def handle_option_5_9(self):
-        """5.9 - Grafice country."""
+        """5.9 - Charts country."""
         self.initialize_components()
         indices, refs = self._get_visualization_data()
         if indices:
             self.viz_generator.generate_group_charts(indices, group_by='country')
-            print("\n✓ Grafice country generate!")
+            print("\n✓ Charts country generate!")
         else:
-            print("\n⚠ Nu există date pentru grafic.")    
+            print("\n⚠ Nu exists date pentru grafic.")    
 
 
     # ═══════════════════════════════════════════════════════════════════════════
-    # HANDLERS PENTRU OPȚIUNILE 6.x - UTILITĂȚI
+    # HANDLERS PENTRU OPȚIUNILE 6.x - UTILITIES
     # ═══════════════════════════════════════════════════════════════════════════
     
     def handle_option_6_1(self):
@@ -2299,9 +2299,9 @@ class MenuManager:
         
         print(f"\n📁 DOCUMENTE PDF:")
         print(f"   Total în folder: {stats['total_pdfs']}")
-        print(f"   Procesate: {stats['processed']}")
-        print(f"   Noi (neprocesate): {stats['new']}")
-        print(f"   Chinezești (ignorate): {stats['chinese']}")
+        print(f"   Processed: {stats['processed']}")
+        print(f"   Noi (neprocessed): {stats['new']}")
+        print(f"   Chinezești (ignored): {stats['chinese']}")
         if stats['reprocessed_docs'] > 0:
             print(f"   Re-analizate: {stats['reprocessed_docs']}")
         
@@ -2333,7 +2333,7 @@ class MenuManager:
             proc_stats = self.db_manager.get_processing_stats()
             print(f"\n🔄 STATISTICI PROCESARE:")
             print(f"   Total rulări procesare: {proc_stats['total_processing_runs']}")
-            print(f"   Documente fără referințe: {proc_stats['documents_without_refs']}")
+            print(f"   Documente without references: {proc_stats['documents_without_refs']}")
         except:
             pass
         
@@ -2360,7 +2360,7 @@ class MenuManager:
         if not cursor.fetchone():
             issues.append("⚠ Tabela processed_documents lipsește")
         
-        # Verificare referințe fără deduplicare
+        # Verificare references without deduplicare
         cursor.execute("""
             SELECT COUNT(DISTINCT company || '-' || year) FROM ai_references_raw 
             WHERE (company, year) NOT IN (
@@ -2369,9 +2369,9 @@ class MenuManager:
         """)
         count = cursor.fetchone()[0]
         if count > 0:
-            issues.append(f"⚠ {count} perechi companie-an fără deduplicare")
+            issues.append(f"⚠ {count} perechi companie-an without deduplicare")
         
-        # Verificare deduplicate fără index
+        # Verificare deduplicate without index
         cursor.execute("""
             SELECT COUNT(DISTINCT company || '-' || year) FROM ai_references_deduplicated 
             WHERE (company, year) NOT IN (
@@ -2380,7 +2380,7 @@ class MenuManager:
         """)
         count = cursor.fetchone()[0]
         if count > 0:
-            issues.append(f"⚠ {count} perechi companie-an fără index calculat")
+            issues.append(f"⚠ {count} perechi companie-an without index calculationat")
         
         # Verificare industrii Unknown
         cursor.execute("""
@@ -2389,7 +2389,7 @@ class MenuManager:
         """)
         count = cursor.fetchone()[0]
         if count > 0:
-            issues.append(f"⚠ {count} companii fără industrie (Unknown)")
+            issues.append(f"⚠ {count} companii without industrie (Unknown)")
         
         # Verificare sincronizare processed_documents vs ai_references_raw
         try:
@@ -2409,9 +2409,9 @@ class MenuManager:
         if integrity != 'ok':
             issues.append(f"✗ Problemă integritate SQLite: {integrity}")
         
-        # Afișare rezultate
+        # Afișare resulte
         if issues:
-            print(f"\n🔍 Probleme găsite ({len(issues)}):")
+            print(f"\n🔍 Probleme found ({len(issues)}):")
             for issue in issues:
                 print(f"   {issue}")
         else:
@@ -2427,9 +2427,9 @@ class MenuManager:
             print(f"   {table_name}: {count:,} înregistrări")
     
     def handle_option_6_3(self):
-        """6.3 - Configurare căi și setări."""
+        """6.3 - Configuration căi și setări."""
         print(f"\n{'═'*70}")
-        print("🔧 CONFIGURARE")
+        print("🔧 CONFIGURATION")
         print(f"{'═'*70}")
         
         saved_config = load_saved_config()
@@ -2438,7 +2438,7 @@ class MenuManager:
             print(f"   Input folder: {saved_config.get('input_folder', 'N/A')}")
             print(f"   Output folder: {saved_config.get('output_folder', 'N/A')}")
             print(f"   Fortune 500 CSV: {saved_config.get('fortune500_csv', 'N/A')}")
-            print(f"   Database: {saved_config.get('database_name', 'N/A')}")
+            print(f"   Datebase: {saved_config.get('database_name', 'N/A')}")
             print(f"   Semantic threshold: {saved_config.get('semantic_threshold', 'N/A')}")
         
         choice = input("\n1. Modifică configurația | 2. Păstrează [2]: ").strip()
@@ -2479,7 +2479,7 @@ class MenuManager:
                     industry_col = col
             
             if not company_col or not industry_col:
-                print("  ✗ Nu s-au găsit coloanele necesare (company, industry).")
+                print("  ✗ Nu s-au found coloanele necesare (company, industry).")
                 return
             
             cursor = self.db_manager.conn.cursor()
@@ -2507,12 +2507,12 @@ class MenuManager:
             self._stats_cache = None
             
         except Exception as e:
-            print(f"  ✗ Eroare import: {e}")
+            print(f"  ✗ Error import: {e}")
     
     def handle_option_6_5(self):
         """6.5 - Informații categorii AI."""
         print(f"\n{'═'*80}")
-        print("📋 CATEGORII AI v6.0 - 13 CATEGORII")
+        print("📋 AI CATEGORIES v6.0 - 13 CATEGORII")
         print(f"{'═'*80}")
         
         categories_info = {
@@ -2552,23 +2552,23 @@ class MenuManager:
         print(f"\n{'═'*80}")
     
     def handle_option_6_6(self):
-        """6.6 - Generare matrice acoperire documente."""
+        """6.6 - Generare matrice acoperire documents."""
         self.initialize_components()
-        print("\n⏳ Generare matrice acoperire documente...")
+        print("\n⏳ Generare matrice acoperire documents...")
         
         self._generate_document_coverage_matrix()
     
     def _generate_document_coverage_matrix(self):
         """
-        Generează matricea de acoperire documente.
-        Arată ce documente există pentru fiecare companie × an × tip document.
+        Generează matricea de acoperire documents.
+        Arată ce documents exists pentru fiecare companie × an × tip document.
         """
         from openpyxl import Workbook
         from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
         
-        # 1. Încarcă lista companiilor din Fortune 500
+        # 1. Load lista companiilor din Fortune 500
         if not self.fortune500_data:
-            print("  ⚠ Nu există date Fortune 500. Încarcă mai întâi CSV-ul.")
+            print("  ⚠ Nu exists date Fortune 500. Load mai întâi CSV-ul.")
             return
         
         # 2. Scanează toate PDF-urile
@@ -2576,7 +2576,7 @@ class MenuManager:
         all_pdfs = list(pdf_folder.glob("*.pdf"))
         
         if not all_pdfs:
-            print("  ⚠ Nu există PDF-uri în folder.")
+            print("  ⚠ Nu exists PDF-uri în folder.")
             return
         
         # 3. Parsează metadata din fiecare PDF
@@ -2614,7 +2614,7 @@ class MenuManager:
             key = (doc['position'], doc['company'])
             coverage[key][(doc['doc_type'], doc['year'])] = 1
         
-        # 5. Creează Excel
+        # 5. Create Excel
         wb = Workbook()
         ws = wb.active
         ws.title = "Document Coverage"
@@ -2701,7 +2701,7 @@ class MenuManager:
         print(f"✓ MATRICE ACOPERIRE GENERATĂ!")
         print(f"{'═'*70}")
         print(f"   Companii: {len(companies_sorted)}")
-        print(f"   Tipuri documente: {len(doc_types_sorted)} ({', '.join(doc_types_sorted)})")
+        print(f"   Document typese: {len(doc_types_sorted)} ({', '.join(doc_types_sorted)})")
         print(f"   Ani: {len(years_sorted)} ({', '.join(map(str, years_sorted))})")
         print(f"   Total PDF-uri: {len(all_pdfs)}")
         print(f"\n   Output: {output_path}")
@@ -2713,7 +2713,7 @@ class MenuManager:
     # ═══════════════════════════════════════════════════════════════════════════
     
     def handle_option_7(self):
-        """7 - Pipeline complet automat pentru documente NOI."""
+        """7 - Pipeline complet automat for documents NOI."""
         self.initialize_components()
         
         print(f"\n{'═'*70}")
@@ -2723,13 +2723,13 @@ class MenuManager:
         stats = self.get_statistics(force_refresh=True)
         
         if stats['new'] == 0:
-            print("\n✓ Nu există documente NOI de procesat.")
-            choice = input("Dorești să rulezi pipeline-ul complet cu re-analiză? (da/nu) [nu]: ").strip().lower()
+            print("\n✓ Nu exists documents NOI de procesat.")
+            choice = input("Dorești să rulezi pipeline-ul complet cu re-analysis? (da/nu) [nu]: ").strip().lower()
             if choice not in ['da', 'd', 'yes', 'y']:
                 return
             process_all = True
         else:
-            print(f"\n📄 Se vor procesa {stats['new']} documente NOI.")
+            print(f"\n📄 Se vor procesa {stats['new']} documents NOI.")
             proceed = input("Continuăm cu pipeline-ul complet? (da/nu) [da]: ").strip().lower()
             if proceed not in ['', 'da', 'd', 'yes', 'y']:
                 return
@@ -2738,7 +2738,7 @@ class MenuManager:
         import time
         pipeline_start = time.time()
         
-        # ETAPA 1: Extragere
+        # ETAPA 1: Text extraction
         print(f"\n{'-'*70}")
         print("📥 ETAPA 1/4: EXTRAGERE DOCUMENTE")
         print(f"{'-'*70}")
@@ -2751,14 +2751,14 @@ class MenuManager:
         if pdf_files:
             results, proc_stats = self._process_batch(pdf_files)
             self._session_processed = [(r.company, r.year) for r in results]
-            print(f"  ✓ Procesate {len(results)} documente")
+            print(f"  ✓ Processed {len(results)} documents")
             print(f"    📊 {proc_stats['new_refs']} ref. noi, {proc_stats['updated_refs']} actualizate")
         else:
             print("  ✓ Niciun document de procesat")
         
         # ETAPA 2: Deduplicare
         print(f"\n{'-'*70}")
-        print("📊 ETAPA 2/4: ANALIZĂ & DEDUPLICARE")
+        print("📊 ETAPA 2/4: ANALYSIS & DEDUPLICARE")
         print(f"{'-'*70}")
         
         cursor = self.db_manager.conn.cursor()
@@ -2789,9 +2789,9 @@ class MenuManager:
         new_index_pairs = cursor.fetchall()
         
         if new_index_pairs:
-            self._calculate_indices(company_year_pairs=new_index_pairs)
+            self._calculationate_indices(company_year_pairs=new_index_pairs)
         else:
-            print("  ✓ Niciun index nou de calculat")
+            print("  ✓ Niciun index nou de calculationat")
         
         # ETAPA 4: Generare Output-uri
         print(f"\n{'-'*70}")
@@ -2827,7 +2827,7 @@ class MenuManager:
         
         stats = self.get_statistics(force_refresh=True)
         print(f"\n📊 REZULTATE FINALE:")
-        print(f"   Documente procesate: {stats['processed']}")
+        print(f"   Documente processed: {stats['processed']}")
         print(f"   Referințe unice: {stats['total_refs_raw']:,}")
         print(f"   Referințe deduplicate: {stats['total_refs_dedup']:,}")
         print(f"   Companii cu index: {stats['companies_with_index']}")
@@ -2851,7 +2851,7 @@ class MenuManager:
         
         # Mapping opțiuni la handlers
         handlers = {
-            # 1.x - Extragere
+            # 1.x - Text extraction
             '1.1': self.handle_option_1_1,
             '1.2': self.handle_option_1_2,
             '1.3': self.handle_option_1_3,
@@ -2877,7 +2877,7 @@ class MenuManager:
             '4.5': self.handle_option_4_5,
             '4.6': self.handle_option_4_6,
             
-            # 5.x - Grafice
+            # 5.x - Charts
             '5.1': self.handle_option_5_1,
             '5.2': self.handle_option_5_2,
             '5.3': self.handle_option_5_3,
@@ -2912,18 +2912,18 @@ class MenuManager:
                     break
                 elif choice in handlers:
                     handlers[choice]()
-                    input("\n⏎ Apasă Enter pentru a continua...")
+                    input("\n⏎ Apasă Enter to continua...")
                 else:
                     print(f"\n✗ Opțiune invalidă: '{choice}'")
-                    input("⏎ Apasă Enter pentru a continua...")
+                    input("⏎ Apasă Enter to continua...")
                     
             except KeyboardInterrupt:
                 print("\n\n⚠ Întrerupt de utilizator.")
                 break
             except Exception as e:
-                logger.error(f"Eroare în meniu: {e}")
-                print(f"\n✗ Eroare: {e}")
-                input("⏎ Apasă Enter pentru a continua...")
+                logger.error(f"Error în meniu: {e}")
+                print(f"\n✗ Error: {e}")
+                input("⏎ Apasă Enter to continua...")
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -2943,7 +2943,7 @@ def main():
     print("    • Deduplicare semantică avansată")
     print("    • Export Excel, JSON, vizualizări Plotly")
     print("    • Filtrare robotics tradițional și RPA")
-    print("    • Tracking complet documente procesate")
+    print("    • Tracking complet documents processed")
     print("    • Re-analiză cu incrementare occurrence count")
     print(f"\n{'═'*80}")
     
